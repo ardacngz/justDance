@@ -1,8 +1,9 @@
-"""python -m justdance.character <song file or run folder> [--reroll]
+"""python -m justdance.character <song file or run folder> [--reroll] [--time-limit S] [--save-as-default]
 
 Examples:
     python -m justdance.character songs/my-song.mp3                # uses runs/my-song-<hash>/
     python -m justdance.character runs/my-song-<hash> --reroll     # force a new coach
+    python -m justdance.character songs/my-song.mp3 --save-as-default   # make this coach the default
 """
 
 from __future__ import annotations
@@ -27,6 +28,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--runs-root", type=Path, default=RUNS_ROOT, help="where song folders live (default: runs)")
     parser.add_argument("--config", type=Path, default=None, help="config file (default: config/character.toml)")
     parser.add_argument("--reroll", action="store_true", help="make a new coach even if one exists")
+    parser.add_argument("--time-limit", type=float, default=None, metavar="SECONDS",
+                        help="design time limit; past it the default coach is used "
+                             "(default: from config/character.toml; 0 = no limit)")
+    parser.add_argument("--save-as-default", action="store_true",
+                        help="afterwards, make this song's coach the default coach")
     args = parser.parse_args(argv)
 
     # Keep --help and missing-input checks usable before optional image/pose
@@ -55,8 +61,13 @@ def main(argv: list[str] | None = None) -> int:
             detector=MediapipePoseDetector(config.checks),
             config=config,
             reroll=args.reroll,
+            time_limit_s="auto" if args.time_limit is None else args.time_limit,
         )
-    except (FileNotFoundError, FalError, SpecError) as e:
+        if args.save_as_default:
+            from .limits import save_as_default
+
+            print(f"Saved this coach as the default coach in {save_as_default(run_dir, config.limits.default_dir)}")
+    except (FileNotFoundError, ValueError, FalError, SpecError) as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
     return 0

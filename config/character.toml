@@ -44,3 +44,16 @@ pose_model_url = "https://storage.googleapis.com/mediapipe-models/pose_landmarke
 min_visibility = 0.5
 # max share of edge pixels in the background for it to count as plain
 max_background_edges = 0.06
+
+[limits]
+# Seconds allowed for designing a coach (listening + images + checks). Past it,
+# the default coach below is used and the design stops before its next fal call.
+# 0 = no limit.
+design_time_limit_s = 90
+# Used instead when the last designs (at least 3, up to 10, recorded in
+# runs/coach_design_times.jsonl) average more than 75% of the limit above.
+design_time_limit_long_s = 120
+# coach.png + character.json used when the limit runs out (relative to the repo root).
+# Make one from a coach you like: python -m justdance.character <song> --save-as-default
+# Without one, the stage logs that and waits for the design to finish.
+default_coach_dir = "assets/default_coach"

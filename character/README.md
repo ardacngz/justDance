@@ -29,6 +29,15 @@ Speed settings (defaults):
 
 Each step prints how long it took, and the last line gives the total.
 
+## Time limit and default coach
+
+Designing a coach (listening, images, checks) has a time limit, `[limits]` in the config:
+
+- **90 s** by default. Every finished design records its duration in `runs/coach_design_times.jsonl`; when the last designs (at least 3, up to 10) average more than 75% of 90 s, the limit becomes **120 s**. A design that ran out of time counts as taking the whole limit. `--time-limit SECONDS` overrides it for one run; `0` = no limit.
+- Past the limit, the **default coach** (`assets/default_coach/coach.png` + `character.json`) is copied in as this song's coach, with a warning in `character.json`, and the design stops before its next fal call. A design that finishes late never overwrites it.
+- The default coach is cached like any coach; `--reroll` tries to design a real one again.
+- **Make the default coach** from any coach you like: `python -m justdance.character songs/my-song.mp3 --save-as-default`. Until one exists, the stage logs that there is no default and waits for the design to finish.
+
 ## Code
 
 | File | Step |

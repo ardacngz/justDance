@@ -7,7 +7,8 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-DEFAULT_PATH = Path(__file__).resolve().parents[2] / "config" / "character.toml"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_PATH = REPO_ROOT / "config" / "character.toml"
 
 
 class ListenConfig(BaseModel):
@@ -46,11 +47,26 @@ class ChecksConfig(BaseModel):
     max_background_edges: float = 0.06
 
 
+class LimitsConfig(BaseModel):
+    # seconds allowed for designing a coach; past it the default coach is used (0 = no limit)
+    design_time_limit_s: float = 90.0
+    # used instead when recent designs average more than 75% of the limit above
+    design_time_limit_long_s: float = 120.0
+    # coach.png + character.json used when the limit runs out (relative to the repo root)
+    default_coach_dir: str = "assets/default_coach"
+
+    @property
+    def default_dir(self) -> Path:
+        p = Path(self.default_coach_dir)
+        return p if p.is_absolute() else REPO_ROOT / p
+
+
 class CharacterConfig(BaseModel):
     listen: ListenConfig = ListenConfig()
     image: ImageConfig = ImageConfig()
     framing: FramingConfig = FramingConfig()
     checks: ChecksConfig = ChecksConfig()
+    limits: LimitsConfig = LimitsConfig()
 
 
 def load_config(path: Path | None = None) -> CharacterConfig:
