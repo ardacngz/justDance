@@ -324,11 +324,49 @@ def write_beats_json(result: BeatResult, wav_path: Path, dest: Path,
     return dest
 
 
-def run(out_dir: Path | str, checkpoint: str = CHECKPOINT, snap: bool = True) -> tuple[BeatResult, Path]:
-    """Step 2 on a run folder that already holds input.wav."""
+def load_current(out_dir: Path | str, checkpoint: str = CHECKPOINT, snap: bool = True) -> BeatResult | None:
+    """The saved beats.json as a BeatResult, if it was made from the current
+    input.wav with the same settings; otherwise None."""
+    out_dir = Path(out_dir)
+    path, wav = out_dir / OUTPUT_NAME, out_dir / "input.wav"
+    if not (path.is_file() and wav.is_file()):
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        tracker = data["tracker"]
+        if (data["input_sha256"] != sha256_of(wav) or tracker["checkpoint"] != checkpoint
+                or tracker["onset_snap"] != snap):
+            return None
+        beats = np.asarray(data["beats"], dtype=float)
+        interpolated = np.zeros(len(beats), dtype=bool)
+        interpolated[data["interpolated_beats"]] = True
+        return BeatResult(
+            beats=beats,
+            downbeats=np.asarray(data["downbeats"], dtype=float),
+            interpolated=interpolated,
+            bpm=float(data["bpm"]),
+            median_ibi_s=float(data["median_ibi_s"]),
+            meter=data["meter"],
+            warnings=tuple(data["warnings"]),
+            snapped=int(tracker["snapped_beats"]),
+            trimmed=int(tracker["trimmed_edge_beats"]),
+        )
+    except (KeyError, ValueError, TypeError, IndexError):
+        return None
+
+
+def run(out_dir: Path | str, checkpoint: str = CHECKPOINT, snap: bool = True,
+        reuse: bool = False) -> tuple[BeatResult, Path]:
+    """Step 2 on a run folder that already holds input.wav.
+
+    With `reuse`, a beats.json that is still current is loaded instead of
+    running the model again.
+    """
     out_dir = Path(out_dir)
     wav = out_dir / "input.wav"
     if not wav.is_file():
         raise BeatError(f"{wav} not found; run step 1 (normalize) first")
+    if reuse and (saved := load_current(out_dir, checkpoint, snap)) is not None:
+        return saved, out_dir / OUTPUT_NAME
     result = track_beats(wav, checkpoint, snap)
     return result, write_beats_json(result, wav, out_dir / OUTPUT_NAME, checkpoint, snap)

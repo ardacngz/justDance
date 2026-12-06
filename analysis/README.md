@@ -60,6 +60,49 @@ How it works:
 Accuracy on synthetic songs (in the tests): every beat within 10 ms of the truth,
 15 ms in a drumless intro; every downbeat found. Not yet measured on real songs.
 
+## Step 3: the grid (bars and 8-counts)
+
+> **Input:** `beats.json` from step 2 (reused if it was made from the current
+> `input.wav`; `--force` re-runs the beat tracker), song duration from step 1
+>
+> **Output:** `output/<song-slug>/grid.json` and an updated `debug_clicks.wav`
+
+```bash
+python -m analysis grid songs/my-song.mp3
+```
+
+`grid.json` numbers every beat:
+
+```json
+{ "index": 5, "time": 3.753, "bar": 1, "beat_in_bar": 1, "is_downbeat": true,
+  "count8": 1, "count_in_8": 5, "interpolated": false }
+```
+
+and lists `bars` and `counts8` (each with `start_beat`, `end_beat` (exclusive),
+`n_beats`, `start_time`, `end_time`), plus `grid_start_time` and
+`grid_end_time` (last beat + one beat gap, capped at the song's end).
+
+Rules:
+
+- Each downbeat starts a bar; an 8-count is two bars starting on a downbeat.
+- Beats before the first downbeat are the **pickup**: `bar: -1`, counted so the
+  last one is beat 4 / count 8, in a short first count with `is_pickup: true`.
+- The tracker's downbeats are checked as a pattern: missing ones are filled in,
+  a lone one that disagrees with its neighbours is ignored, and the pattern is
+  extended back to the start of the song.
+- A real shift in the bar pattern (e.g. an inserted 2-beat bar) keeps that bar
+  short, stands alone as its own count, and 8-counting restarts after it. A
+  warning says where.
+- An odd number of bars ends with a 4-beat count; a song ending mid-bar ends
+  with a short bar and count (warning).
+
+The checks in `check_grid` run before `grid.json` is written: beats strictly
+increase, counts and bars cover every beat without gaps or overlaps, bars start
+exactly on downbeats, and every count starts on a downbeat except the pickup.
+
+In `debug_clicks.wav` an extra-high, longer click now marks the start of each
+8-count.
+
 ## Tests
 
 ```bash
