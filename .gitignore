@@ -20,3 +20,4 @@ songs/*
 runs/
 models/
 runs/*/comparisons/
+examples/*/output/

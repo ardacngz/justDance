@@ -51,6 +51,7 @@ def run_character_stage(
     reroll: bool = False,
     log: Log = print,
     audio_uri: str | None = None,
+    listen_attempts: int = 2,
 ) -> CharacterFile:
     analysis_path = run_dir / ANALYSIS_FILE
     audio_path = run_dir / AUDIO_FILE
@@ -72,7 +73,8 @@ def run_character_stage(
 
     # Step 2: listen + design
     log(f"Listening with {config.listen.model} ...")
-    spec = listen_and_design(client, config.listen, audio_uri or audio_data_uri(audio_path), profile)
+    spec = listen_and_design(client, config.listen, audio_uri or audio_data_uri(audio_path), profile,
+                             max_attempts=listen_attempts)
     log(f"Heard: {spec.heard.genre}, {spec.heard.era}; coach: {spec.character.summary}")
 
     # Step 3: image prompt
