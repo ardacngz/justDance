@@ -13,6 +13,12 @@ def test_usage_cost_uses_reported_tokens_and_published_rates():
     assert result["estimated_cost_usd"] == 0.000925
 
 
+def test_usage_cost_prefers_fal_reported_cost():
+    result = _usage_and_cost({"prompt_tokens": 100, "completion_tokens": 20, "cost": 0.00042})
+    assert result["estimated_cost_usd"] == 0.00042
+    assert "fal.ai" in result["pricing_basis"]
+
+
 def test_comparison_dry_run_uses_same_payload_and_never_calls_model(tmp_path, monkeypatch):
     import justdance.choreography.gemini_client as gemini_client
     monkeypatch.setattr(gemini_client, "refine_with_gemini", lambda *a, **k: (_ for _ in ()).throw(AssertionError("called Gemini")))

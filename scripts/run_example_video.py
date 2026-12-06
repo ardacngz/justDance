@@ -74,8 +74,9 @@ def main():
     args = parser.parse_args()
     BASE = args.song_dir if args.song_dir.is_absolute() else ROOT / args.song_dir
     OUT, ANALYSIS, AUDIO = BASE / "output", BASE / "analysis.json", BASE / "input.wav"
-    if not os.getenv("GEMINI_API_KEY") or not os.getenv("FAL_KEY"):
-        raise RuntimeError("GEMINI_API_KEY and FAL_KEY must be configured; values are never printed")
+    provider = os.getenv("GEMINI_PROVIDER", "fal")
+    if not os.getenv("FAL_KEY") or (provider == "google" and not os.getenv("GEMINI_API_KEY")):
+        raise RuntimeError("FAL_KEY is required; GEMINI_API_KEY is only needed when GEMINI_PROVIDER=google")
     OUT.mkdir(parents=True, exist_ok=True)
     for filename in ("input.wav", "analysis.json"):
         if not (BASE / filename).is_file():
@@ -114,20 +115,29 @@ def main():
         report = json.loads(report_path.read_text(encoding="utf-8"))
         if report.get("status") != "response_received":
             raise RuntimeError("Existing refinement is incomplete; refusing to send a second paid Gemini request")
+        recorded_provider = report.get("metadata", {}).get("provider", "google")
+        recorded_provider = "fal" if str(recorded_provider).lower().startswith("fal") else "google"
+        if recorded_provider != provider:
+            raise RuntimeError(
+                f"Existing refinement used provider={recorded_provider}; current provider={provider}. "
+                "Refusing to reuse a result from another provider or submit another paid request."
+            )
         raw = json.loads(raw_path.read_text(encoding="utf-8"))
         gemini = report["metadata"]
         print("Reusing the already completed Gemini response; no second Gemini call will be made.")
     else:
         start = time.perf_counter()
         raw, gemini = refine_with_gemini(payload, mode="llm-audio", audio_path=AUDIO,
-                                         model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+                                         model=(os.getenv("FAL_GEMINI_MODEL", "google/gemini-3.8-flash") if provider == "fal" else os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")),
+                                         provider=provider,
                                          max_output_tokens=4096)
         gemini["latency_seconds"] = round(time.perf_counter() - start, 3)
         usage = gemini.get("usage") or {}
         in_tokens, out_tokens = usage.get("total_input_tokens"), usage.get("total_output_tokens")
         thoughts = usage.get("total_thought_tokens", 0) or 0
-        gemini["estimated_cost_usd"] = ((in_tokens * .30 + (out_tokens + thoughts) * 2.50) / 1_000_000
-                                         if isinstance(in_tokens, int) and isinstance(out_tokens, int) else None)
+        gemini["estimated_cost_usd"] = (float(usage["cost"]) if isinstance(usage.get("cost"), (int, float))
+                                         else ((in_tokens * .30 + (out_tokens + thoughts) * 2.50) / 1_000_000
+                                               if isinstance(in_tokens, int) and isinstance(out_tokens, int) else None))
         (OUT / "choreography_refined.json").write_text(json.dumps(raw, indent=2, ensure_ascii=False), encoding="utf-8")
         write_json(report_path, {"status": "response_received", "metadata": gemini})
     try:

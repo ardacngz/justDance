@@ -62,17 +62,20 @@ def _refine(args):
     baseline_path = output.with_name("choreography_baseline.json")
     baseline_path.write_text(baseline.model_dump_json(indent=2), encoding="utf-8")
     if not args.run:
-        print(f"Mode: {args.mode} (dry-run; no Gemini request sent)\nModel: {args.model or os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')}\nAudio duration: {audio_info['duration_s']:.3f}s\nPhrases: {len(baseline.phrases)}\nBaseline: {baseline_path}\nPayload bytes (text JSON): {len(json.dumps(payload, ensure_ascii=False).encode('utf-8'))}")
+        provider = getattr(args, "provider", None) or os.getenv("GEMINI_PROVIDER", "fal")
+        default_model = os.getenv("FAL_GEMINI_MODEL", "google/gemini-3.8-flash") if provider == "fal" else os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+        print(f"Provider: {provider}\nMode: {args.mode} (dry-run; no model request sent)\nModel: {args.model or default_model}\nAudio duration: {audio_info['duration_s']:.3f}s\nPhrases: {len(baseline.phrases)}\nBaseline: {baseline_path}\nPayload bytes (text JSON): {len(json.dumps(payload, ensure_ascii=False).encode('utf-8'))}")
         return
     from justdance.choreography.gemini_client import refine_with_gemini
     try:
         raw, metadata = refine_with_gemini(payload, mode=args.mode, audio_path=args.audio,
-                                           model=args.model, max_output_tokens=args.max_output_tokens)
+                                           model=args.model, max_output_tokens=args.max_output_tokens,
+                                           provider=getattr(args, "provider", None))
     except Exception as exc:
         detail = str(exc)
-        secret = os.getenv("GEMINI_API_KEY")
-        if secret:
-            detail = detail.replace(secret, "[redacted]")
+        for secret in (os.getenv("GEMINI_API_KEY"), os.getenv("FAL_KEY")):
+            if secret:
+                detail = detail.replace(secret, "[redacted]")
         raise RuntimeError(f"Gemini request failed; no automatic retry was made. Valid baseline is at {baseline_path}. Details: {detail}") from exc
     raw_path = output.with_name("choreography_refinement_response.json")
     raw_path.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -99,6 +102,7 @@ def _compare(args):
     run_dir = run_comparison(
         args.analysis, args.audio, library_path=args.library, mapping_path=args.mapping,
         output_root=args.output_root, difficulty=args.difficulty, seed=args.seed,
+        provider=getattr(args, "provider", None),
         max_phrases=args.max_phrases, model=args.model,
         max_output_tokens=args.max_output_tokens, run_models=args.run,
     )
@@ -130,6 +134,7 @@ def main(argv=None):
     refine.add_argument("analysis", type=Path)
     refine.add_argument("--audio", type=Path, required=True)
     refine.add_argument("--mode", choices=["llm-text", "llm-audio"], default="llm-text")
+    refine.add_argument("--provider", choices=["fal", "google"], help="defaults to GEMINI_PROVIDER (fal)")
     refine.add_argument("--model")
     refine.add_argument("--difficulty", choices=["easy", "medium", "hard"], default="easy")
     refine.add_argument("--seed", type=int, default=42)
@@ -149,6 +154,7 @@ def main(argv=None):
     compare.add_argument("--mapping", type=Path, default=Path("assets/choreography/mapping_rules.json"))
     compare.add_argument("--output-root", type=Path)
     compare.add_argument("--model")
+    compare.add_argument("--provider", choices=["fal", "google"], help="defaults to GEMINI_PROVIDER (fal)")
     compare.add_argument("--max-output-tokens", type=_positive_int, default=4096)
     compare.add_argument("--run", action="store_true", help="submit one text and one audio Gemini request")
     args = parser.parse_args(argv)

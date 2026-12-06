@@ -57,7 +57,7 @@ def test_gemini_client_uses_structured_multimodal_request_and_is_mocked(tmp_path
     system = tmp_path / "system.txt"
     system.write_text("system")
     raw, metadata = gemini_client.refine_with_gemini({"x": 1}, mode="llm-audio", audio_path=wav,
-                                                    system_prompt_path=system)
+                                                    system_prompt_path=system, provider="google")
     assert raw["overall_rationale"] == "ok"
     assert captured["generation_config"] == {"thinking_level": "low", "max_output_tokens": 4096}
     assert captured["response_format"]["mime_type"] == "application/json"
@@ -80,6 +80,6 @@ def test_cli_refine_defaults_to_local_dry_run(tmp_path, capsys):
                       mapping=__import__("pathlib").Path("assets/choreography/mapping_rules.json"),
                       difficulty="easy", seed=42, max_phrases=None, output=output,
                       mode="llm-text", model=None, run=False, max_output_tokens=4096))
-    assert "dry-run; no Gemini request sent" in capsys.readouterr().out
+    assert "dry-run; no model request sent" in capsys.readouterr().out
     assert output.with_name("choreography_baseline.json").exists()
     assert not output.exists()

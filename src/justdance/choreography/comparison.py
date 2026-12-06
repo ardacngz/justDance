@@ -47,6 +47,11 @@ def _usage_and_cost(usage):
     if not isinstance(usage, dict):
         return {"input_tokens": None, "output_tokens": None, "thought_tokens": None,
                 "estimated_cost_usd": None, "pricing_basis": "No token usage returned by API."}
+    fal_cost = usage.get("cost")
+    if isinstance(fal_cost, (int, float)):
+        return {"input_tokens": usage.get("prompt_tokens"), "output_tokens": usage.get("completion_tokens"),
+                "thought_tokens": None, "estimated_cost_usd": float(fal_cost),
+                "pricing_basis": "Per-request cost reported by fal.ai/OpenRouter usage."}
     def first(*keys):
         return next((usage[k] for k in keys if isinstance(usage.get(k), (int, float))), None)
     input_tokens = first("total_input_tokens", "input_tokens", "prompt_token_count")
@@ -131,7 +136,7 @@ def _write_report(run_dir, strategies, manifest):
         latency = meta.get("latency_seconds")
         latency_text = f"{latency:.3f}" if isinstance(latency, (int, float)) else "—"
         lines.append(f"| {label} | {rationale} | {latency_text} | {cost_text} | {item['status']} |")
-    lines += ["", "Cost figures are estimates calculated from API-reported token usage and the standard Gemini 3.5 Flash-Lite rates ($0.30/1M input and $2.50/1M output tokens, including thinking). No pre-run cost is fabricated.", "",
+    lines += ["", "Cost figures use fal.ai/OpenRouter's per-request usage cost when present; direct Google provider estimates use Gemini token pricing. No pre-run cost is fabricated.", "",
               "Structural validation does not measure subjective musicality, learnability, or physical feasibility.", ""]
     (run_dir / "comparison.md").write_text("\n".join(lines), encoding="utf-8")
 
@@ -139,14 +144,17 @@ def _write_report(run_dir, strategies, manifest):
 def run_comparison(analysis_path, audio_path, *, library_path="moves.json",
                    mapping_path="assets/choreography/mapping_rules.json", output_root=None,
                    difficulty="easy", seed=42, max_phrases=None, model=None,
-                   max_output_tokens=4096, run_models=False):
+                   max_output_tokens=4096, run_models=False, provider=None):
     """Always create a unique comparison directory; only call Gemini with run_models."""
     try:
         from dotenv import load_dotenv
         load_dotenv()
     except ImportError:
         pass
-    if run_models and not os.getenv("GEMINI_API_KEY"):
+    provider = provider or os.getenv("GEMINI_PROVIDER", "fal")
+    if run_models and provider == "fal" and not os.getenv("FAL_KEY"):
+        raise ValueError("FAL_KEY is not configured; set it in the environment or local .env before --run")
+    if run_models and provider == "google" and not os.getenv("GEMINI_API_KEY"):
         raise ValueError("GEMINI_API_KEY is not configured; set it in the environment or local .env before --run")
     analysis = load_analysis(analysis_path)
     audio_info = validate_audio(analysis, audio_path)
@@ -182,7 +190,7 @@ def run_comparison(analysis_path, audio_path, *, library_path="moves.json",
         try:
             from .gemini_client import refine_with_gemini
             raw, metadata = refine_with_gemini(payload, mode=mode, audio_path=audio_path,
-                                               model=model, max_output_tokens=max_output_tokens)
+                                               model=model, max_output_tokens=max_output_tokens, provider=provider)
             latency = time.perf_counter() - call_start
             metadata["latency_seconds"] = latency
             metadata["usage_cost"] = _usage_and_cost(metadata.get("usage"))
@@ -199,8 +207,10 @@ def run_comparison(analysis_path, audio_path, *, library_path="moves.json",
             metadata.setdefault("usage_cost", _usage_and_cost(metadata.get("usage")))
             if metadata:
                 (folder / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
-            secret = os.getenv("GEMINI_API_KEY")
-            detail = str(exc).replace(secret, "[redacted]") if secret else str(exc)
+            detail = str(exc)
+            for secret in (os.getenv("GEMINI_API_KEY"), os.getenv("FAL_KEY")):
+                if secret:
+                    detail = detail.replace(secret, "[redacted]")
             status = "rejected" if raw is not None else "failed"
             error = {"status": status, "error": detail, "automatic_retry": False}
             (folder / "error.json").write_text(json.dumps(error, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -208,9 +218,11 @@ def run_comparison(analysis_path, audio_path, *, library_path="moves.json",
                                "stats": _strategy_stats(baseline),
                                "metadata": metadata, "error": detail}
     manifest = {"song_slug": analysis.song.slug, "status": "models_submitted" if run_models else "dry_run_prepared",
+                "provider": provider,
                 "audio_duration_s": audio_info["duration_s"], "audio_sha256": audio_info["sha256"],
                 "analysis_sha256": _sha256(analysis_path), "moves_sha256": _sha256(library_path),
-                "seed": seed, "difficulty": difficulty, "model": model or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+                "seed": seed, "difficulty": difficulty,
+                "model": model or (os.getenv("FAL_GEMINI_MODEL", "google/gemini-3.8-flash") if provider == "fal" else os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")),
                 "max_phrases": max_phrases, "same_baseline_for_both_gemini_modes": True,
                 "baseline_sha256": hashlib.sha256(baseline.model_dump_json().encode()).hexdigest(),
                 "strategies": {key: {"status": val["status"], "metadata": val.get("metadata"), "error": val.get("error")}

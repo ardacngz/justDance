@@ -27,7 +27,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Configure `GEMINI_API_KEY` only for Gemini refinement and `FAL_KEY` only for character/image generation. Keep both values in the ignored `.env`; never commit or print them. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`.
+Configure `FAL_KEY` in the ignored `.env`. By default, choreography refinement uses fal.ai's OpenRouter-backed Gemini endpoints (`openrouter/router` for text and `openrouter/router/audio` for audio), so no Google `GEMINI_API_KEY` is required. `FAL_GEMINI_MODEL` defaults to `google/gemini-3.8-flash`; fal reports per-request usage cost. Set `GEMINI_PROVIDER=google` and `GEMINI_API_KEY` only if you want direct Google Gemini access; `GEMINI_MODEL` then defaults to `gemini-3.5-flash-lite`. Never commit or print keys.
 
 ## Deterministic choreography baseline
 

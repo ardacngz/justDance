@@ -8,7 +8,7 @@ modifying it, and muxes that source audio into the final MP4 with FFmpeg.
 ## Run
 
 Place `input.wav` and `analysis.json` in `examples/example-tralala/`, configure
-`GEMINI_API_KEY` and `FAL_KEY` in the repository-root `.env`, then run:
+`FAL_KEY` in the repository-root `.env`, then run. The default refinement provider is fal.ai; direct Google Gemini is optional (`GEMINI_PROVIDER=google` plus `GEMINI_API_KEY`).
 
 ```bash
 .venv/bin/python scripts/run_example_video.py

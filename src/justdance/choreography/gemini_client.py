@@ -1,4 +1,4 @@
-"""Isolated Gemini SDK adapter. It never logs prompts, audio bytes, or credentials."""
+"""Gemini provider dispatcher; the default routes through fal.ai without exposing keys."""
 import base64
 import json
 import os
@@ -7,7 +7,14 @@ from pathlib import Path
 from justdance.schemas.choreography import RefinementResponse
 
 
-def refine_with_gemini(payload, *, mode, audio_path=None, model=None, system_prompt_path="prompts/choreography_refiner.txt", max_output_tokens=4096):
+def refine_with_gemini(payload, *, mode, audio_path=None, model=None, system_prompt_path="prompts/choreography_refiner.txt", max_output_tokens=4096, provider=None):
+    provider = provider or os.getenv("GEMINI_PROVIDER", "fal")
+    if provider == "fal":
+        from .fal_gemini_client import refine_with_fal
+        return refine_with_fal(payload, mode=mode, audio_path=audio_path, model=model,
+                               system_prompt_path=system_prompt_path, max_output_tokens=max_output_tokens)
+    if provider != "google":
+        raise ValueError("GEMINI_PROVIDER must be 'fal' or 'google'")
     if mode not in {"llm-text", "llm-audio"}:
         raise ValueError("mode must be llm-text or llm-audio")
     if mode == "llm-audio" and not audio_path:
