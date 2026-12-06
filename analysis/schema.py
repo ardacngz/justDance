@@ -21,17 +21,18 @@ the major version.
 
   1.0  beat grid: song, tempo, beats, bars, counts8
   1.1  + loudness (Extra 1): beats[].energy, counts8[].energy, energy_curve
+  1.2  + pauses (Extra 4): pauses[] (null = not analysed, [] = none found)
 """
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, NonNegativeFloat, NonNegativeInt, model_validator
 
 from analysis.grid import check_grid
 
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 TIME_TOLERANCE_S = 0.0011  # times are rounded to ms
 
 Unit = Annotated[float, Field(ge=0, le=1)]
@@ -80,6 +81,16 @@ class Count8(Bar):
     energy: Unit | None = Field(default=None, description=ENERGY_DOC)
 
 
+class Pause(BaseModel):
+    start_beat: NonNegativeInt
+    end_beat: NonNegativeInt = Field(description="exclusive; equals len(beats) if the pause runs to grid_end_time")
+    n_beats: int = Field(ge=1)
+    start_time: NonNegativeFloat
+    end_time: NonNegativeFloat
+    kind: Literal["silence", "drum_break"] = Field(description="drum_break needs stems (Extra 5)")
+    level_db: float = Field(description="mean loudness of the pause, dBFS")
+
+
 class EnergyCurve(BaseModel):
     hop_s: float = Field(gt=0, description="seconds between values; value k covers [k*hop_s, (k+1)*hop_s)")
     db_at_0: float = Field(description="dBFS that maps to 0 (5th percentile of beat loudness)")
@@ -102,6 +113,7 @@ class AnalysisFile(BaseModel):
     bars: list[Bar] = Field(min_length=1)
     counts8: list[Count8] = Field(min_length=1)
     energy_curve: EnergyCurve | None = None
+    pauses: list[Pause] | None = Field(default=None, description="null = not analysed, [] = none found")
     warnings: list[str] = []
     provenance: Provenance
 
@@ -161,6 +173,21 @@ class AnalysisFile(BaseModel):
                 errors.append(f"energy_curve.mix has {len(c.mix)} values; the song needs about {expected:.0f}")
             if c.db_at_1 < c.db_at_0:
                 errors.append("energy_curve.db_at_1 is below db_at_0")
+
+        # Pauses (1.2): inside the grid, in order, not overlapping, times on beats.
+        prev_end = 0
+        for i, p in enumerate(self.pauses or []):
+            if not (0 <= p.start_beat < p.end_beat <= n):
+                errors.append(f"pauses[{i}]: beats {p.start_beat}-{p.end_beat} are outside the grid")
+                continue
+            if p.n_beats != p.end_beat - p.start_beat:
+                errors.append(f"pauses[{i}]: n_beats is wrong")
+            if p.start_beat < prev_end:
+                errors.append(f"pauses[{i}] overlaps or is out of order")
+            prev_end = p.end_beat
+            for which, beat, t in (("start", p.start_beat, p.start_time), ("end", p.end_beat, p.end_time)):
+                if abs(time_of(beat) - t) > TIME_TOLERANCE_S:
+                    errors.append(f"pauses[{i}].{which}_time {t} does not match beat {beat} ({time_of(beat)})")
 
         if errors:
             raise ValueError("analysis.json failed its checks:\n  " + "\n  ".join(errors[:20])

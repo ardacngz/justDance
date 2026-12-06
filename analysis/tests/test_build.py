@@ -155,7 +155,7 @@ def with_energy() -> dict:
 
 
 def test_energy_is_written_on_every_beat_and_count(with_energy):
-    assert with_energy["schema_version"] == "1.1"
+    assert with_energy["schema_version"] == "1.2"
     assert all(0 <= b["energy"] <= 1 for b in with_energy["beats"])
     assert all(0 <= c["energy"] <= 1 for c in with_energy["counts8"])
     assert with_energy["counts8"][-1]["energy"] > with_energy["counts8"][1]["energy"]
@@ -185,6 +185,57 @@ def test_energy_curve_must_cover_the_song(with_energy):
     rejects(with_energy, "energy_curve.mix has")
 
 
+# ------------------------------------------------------------ pauses (1.2)
+
+
+def pause(start, end, beats_list, end_time=None, kind="silence"):
+    return {"start_beat": start, "end_beat": end, "n_beats": end - start,
+            "start_time": beats_list[start]["time"],
+            "end_time": end_time if end_time is not None else beats_list[end]["time"],
+            "kind": kind, "level_db": -55.0}
+
+
+def test_pauses_are_written_and_validated(valid):
+    valid["pauses"] = [pause(4, 8, valid["beats"]),
+                       pause(30, 35, valid["beats"], end_time=valid["tempo"]["grid_end_time"])]
+    a = AnalysisFile.model_validate(valid)
+    assert [p.n_beats for p in a.pauses] == [4, 5]
+
+
+def test_empty_pause_list_means_none_found(valid):
+    valid["pauses"] = []
+    assert AnalysisFile.model_validate(valid).pauses == []
+
+
+def test_version_1_1_file_without_pauses_still_loads(with_energy):
+    with_energy["schema_version"] = "1.1"
+    assert AnalysisFile.model_validate(with_energy).pauses is None
+
+
+def test_overlapping_pauses_are_rejected(valid):
+    valid["pauses"] = [pause(4, 8, valid["beats"]), pause(6, 10, valid["beats"])]
+    rejects(valid, "overlaps")
+
+
+def test_pause_outside_the_grid_is_rejected(valid):
+    p = pause(30, 34, valid["beats"])
+    p["end_beat"], p["n_beats"] = 40, 10
+    valid["pauses"] = [p]
+    rejects(valid, "outside the grid")
+
+
+def test_pause_time_must_match_its_beat(valid):
+    p = pause(4, 8, valid["beats"])
+    p["start_time"] += 0.05
+    valid["pauses"] = [p]
+    rejects(valid, r"pauses\[0\].start_time")
+
+
+def test_unknown_pause_kind_is_rejected(valid):
+    valid["pauses"] = [pause(4, 8, valid["beats"], kind="breakdown")]
+    rejects(valid, "kind")
+
+
 def test_json_schema_file_is_up_to_date():
     assert json.loads(SCHEMA_FILE.read_text()) == json_schema(), \
         "run: python -m analysis schema --write"
@@ -209,7 +260,7 @@ def test_cli_analyze_writes_a_valid_analysis_json(tmp_path):
     assert analysis.song.slug == "song"
     assert analysis.tempo.bpm == pytest.approx(120, abs=0.5)
     assert analysis.counts8[0].is_pickup and analysis.counts8[0].n_beats == 1
-    assert analysis.schema_version == "1.1" and analysis.energy_curve is not None
+    assert analysis.schema_version == "1.2" and analysis.energy_curve is not None and analysis.pauses is not None
     assert all(b.energy is not None for b in analysis.beats)
     downs = np.array([b.time for b in analysis.beats if b.is_downbeat])
     for d in song.downbeats:

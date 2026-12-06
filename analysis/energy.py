@@ -37,6 +37,7 @@ class EnergyResult:
     db_at_1: float  # dBFS that maps to 1
     beats_db: np.ndarray
     counts8_db: np.ndarray
+    curve_db: np.ndarray  # dBFS every CURVE_HOP_S seconds (used by Extra 4, pauses)
 
 
 class Loudness:
@@ -82,6 +83,7 @@ def compute_energy(y: np.ndarray, sr: int, beat_times, grid_end_time: float, cou
         db_at_1=db_at_1,
         beats_db=beats_db,
         counts8_db=counts_db,
+        curve_db=curve_db,
     )
 
 

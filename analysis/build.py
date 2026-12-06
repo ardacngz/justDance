@@ -15,6 +15,7 @@ from analysis import beats as step2
 from analysis.audio import AudioInfo
 from analysis.energy import CURVE_HOP_S, EnergyResult
 from analysis.grid import Grid
+from analysis.pauses import Pause
 from analysis.schema import SCHEMA_VERSION, AnalysisFile
 
 OUTPUT_NAME = "analysis.json"
@@ -26,7 +27,7 @@ def _ms(t: float) -> float:
 
 def build_analysis(audio: AudioInfo, beats: step2.BeatResult, grid: Grid,
                    checkpoint: str = step2.CHECKPOINT, snap: bool = True,
-                   energy: EnergyResult | None = None) -> AnalysisFile:
+                   energy: EnergyResult | None = None, pauses: list[Pause] | None = None) -> AnalysisFile:
     """Combine steps 1-3 (and the optional extras) into a validated AnalysisFile.
 
     Raises ValueError if the result is invalid.
@@ -95,6 +96,20 @@ def build_analysis(audio: AudioInfo, beats: step2.BeatResult, grid: Grid,
             "mix": [round(float(v), 3) for v in energy.curve],
         }
 
+    if pauses is not None:
+        data["pauses"] = [
+            {
+                "start_beat": p.start_beat,
+                "end_beat": p.end_beat,
+                "n_beats": p.n_beats,
+                "start_time": _ms(p.start_time),
+                "end_time": _ms(p.end_time),
+                "kind": p.kind,
+                "level_db": round(p.level_db, 1),
+            }
+            for p in pauses
+        ]
+
     return AnalysisFile.model_validate(data)
 
 
@@ -108,8 +123,8 @@ def write_analysis(analysis: AnalysisFile, dest: Path) -> Path:
 
 def run(out_dir: Path | str, audio: AudioInfo, beats: step2.BeatResult, grid: Grid,
         checkpoint: str = step2.CHECKPOINT, snap: bool = True,
-        energy: EnergyResult | None = None) -> tuple[AnalysisFile, Path]:
-    analysis = build_analysis(audio, beats, grid, checkpoint, snap, energy)
+        energy: EnergyResult | None = None, pauses: list[Pause] | None = None) -> tuple[AnalysisFile, Path]:
+    analysis = build_analysis(audio, beats, grid, checkpoint, snap, energy, pauses)
     return analysis, write_analysis(analysis, Path(out_dir) / OUTPUT_NAME)
 
 

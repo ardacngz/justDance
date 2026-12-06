@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "song": {
     "slug": "example",
     "source": "example.wav",
@@ -899,6 +899,17 @@
       0.0
     ]
   },
+  "pauses": [
+    {
+      "start_beat": 33,
+      "end_beat": 34,
+      "n_beats": 1,
+      "start_time": 17.283,
+      "end_time": 17.791,
+      "kind": "silence",
+      "level_db": -43.7
+    }
+  ],
   "warnings": [
     "the song ends 1 beat(s) into its last bar"
   ],

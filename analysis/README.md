@@ -17,7 +17,7 @@ pip install -r analysis/requirements.txt
 python -m analysis analyze songs/my-song.mp3
 ```
 
-Runs steps 1–5 plus the loudness extra and writes `output/<song-slug>/analysis.json`, the file Team 2
+Runs steps 1–5 plus the extras (loudness, pauses) and writes `output/<song-slug>/analysis.json`, the file Team 2
 uses. To check it, listen to `debug_clicks.wav` and look at
 `analysis_debug.png` in the same folder. The commands below run single steps,
 for debugging.
@@ -150,6 +150,8 @@ python -m analysis analyze songs/my-song.mp3
   "bars":    [ { "index", "start_beat", "end_beat", "n_beats", "start_time", "end_time" } ],
   "counts8": [ { …same as bars…, "is_pickup" } ],
   "energy_curve": { "hop_s", "db_at_0", "db_at_1", "mix": [ … ] },   // 1.1, see Extra 1
+  "pauses": [ { "start_beat", "end_beat", "n_beats", "start_time", "end_time",
+                "kind", "level_db" } ],                               // 1.2, see Extra 4
   "warnings": [ "…" ],
   "provenance": { "beat_tracker", "checkpoint", "beats_algorithm_version", "onset_snap" }
 }
@@ -223,6 +225,37 @@ intro, outro and breaks but not verse from chorus.
 Schema 1.1 only adds optional fields: 1.0 files still load, and readers that
 ignore unknown fields (like the coach stage's) keep working. Energy must be set
 on all beats/8-counts or none.
+
+## Extra 4: pauses (schema 1.2)
+
+> **Input:** the loudness curve from Extra 1 (dBFS every 50 ms), the beat grid
+>
+> **Output (in `analysis.json`):** `pauses[]`, each with `start_beat`,
+> `end_beat` (exclusive), `n_beats`, `start_time`, `end_time`, `kind`,
+> `level_db`
+
+Runs as part of `analyze`. A pause is where the full mix stays below
+**−40 dBFS for at least one beat**: a place for a freeze or a held pose.
+
+- Found on the 50 ms curve, so a stop that starts mid-beat is still found,
+  then snapped **inward** to the beats it fully covers (within 60 ms): every beat
+  in a pause is silent. Snapping to the nearest beat turned the short gaps
+  between staccato hits in tralala's outro into one-beat "pauses" that
+  contained the hits.
+- At least 1 beat and at least ¾ of a typical beat long, so a beat cut short at
+  the end of a clip doesn't count.
+- Only inside the grid: silence before the first beat or after the grid ends
+  is the lead-in / tail, not a pause.
+- A pause may run to the end of the grid; then `end_beat` = number of beats and
+  `end_time` = `tempo.grid_end_time`.
+- `pauses: null` = not analysed (older files), `[]` = analysed, none found.
+- `kind` is `"silence"`; `"drum_break"` (music continues, drums stop) needs the
+  drum stem from Extra 5.
+- The debug plot marks pauses with gray hatching and a `pause (N)` label.
+
+On tralala: one pause, the last 4 beats of the fade-out (217.26–219.14 s,
+−50.7 dBFS). The main part has no silence of 0.25 s or more. The 10 s clip has
+none.
 
 ## Tests
 

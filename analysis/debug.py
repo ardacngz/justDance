@@ -68,6 +68,7 @@ DOWNBEAT = "#257de0"  # series 1, blue
 COUNT_TINTS = ("#eef5fe", "#d9e9fc")  # two light steps of the blue ramp
 PICKUP = "#fde3d5"  # light tint of series 2, orange
 FILLED = "#6a4ce2"  # series 7, violet
+PAUSE = "#666666"  # hatched neutral, not a status colour
 
 
 def _envelope(y: np.ndarray, sr: int, a: float, b: float, bins: int) -> tuple[np.ndarray, np.ndarray]:
@@ -163,6 +164,8 @@ def write_analysis_plot(wav_path: Path | str, analysis, dest: Path | str) -> Pat
         ax.plot(ct, curve.mix, color=WAVE, lw=0.8, zorder=1)
         for c in analysis.counts8:
             ax.hlines(c.energy, c.start_time, c.end_time, color=DOWNBEAT, lw=2.2, zorder=2)
+        for p in analysis.pauses or []:
+            ax.axvspan(p.start_time, p.end_time, facecolor="none", edgecolor=PAUSE, hatch="////", lw=0, zorder=0)
         ax.set_xlim(0, duration)
         ax.set_ylim(-0.03, 1.05)
         ax.set_yticks([0, 0.5, 1])
@@ -191,6 +194,13 @@ def write_analysis_plot(wav_path: Path | str, analysis, dest: Path | str) -> Pat
             if a <= c.start_time < b - 0.04 * row_s:  # no label that would be cut off at the edge
                 ax.text(c.start_time + 0.06, 0.97, label, transform=trans, fontsize=7.5, color=TEXT_2, va="top")
             k += 0 if c.is_pickup else 1
+        for p in analysis.pauses or []:
+            if p.end_time > a and p.start_time < b:
+                ax.axvspan(p.start_time, p.end_time, facecolor="none", edgecolor=PAUSE, hatch="////",
+                           lw=0, zorder=1.5)
+                ax.text(max(p.start_time, a) + 0.06, 0.04, f"pause ({p.n_beats})", transform=trans,
+                        fontsize=7.5, color=TEXT, va="bottom", zorder=4,
+                        bbox=dict(facecolor=SURFACE, edgecolor="none", alpha=0.9, pad=1.5))
         et, env = _envelope(y, sr, a, b, ENVELOPE_BINS)
         ax.fill_between(et, -env / peak, env / peak, color=WAVE, lw=0, zorder=1)
         in_row = lambda x: x[(x >= a) & (x < b)]
@@ -214,9 +224,10 @@ def write_analysis_plot(wav_path: Path | str, analysis, dest: Path | str) -> Pat
         Line2D([], [], color=FILLED, lw=1.5, ls=(0, (3, 2)), label="filled-in beat"),
         Patch(color=COUNT_TINTS[1], label="8-count (alternating shade)"),
         Patch(color=PICKUP, label="pickup"),
+        Patch(facecolor="none", edgecolor=PAUSE, hatch="////", lw=0, label="pause (silence ≥ 1 beat)"),
         Line2D([], [], color=TEXT_2, lw=1, ls=":", label="grid end"),
     ]
-    fig.legend(handles=handles, loc="center left", ncol=6, frameon=False, fontsize=8.5,
+    fig.legend(handles=handles, loc="center left", ncol=7, frameon=False, fontsize=8.5,
                bbox_to_anchor=(0.04, 1 - 0.6 / fig_h), handlelength=2.2, columnspacing=2.0)
 
     dest = Path(dest)

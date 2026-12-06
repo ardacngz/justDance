@@ -221,6 +221,61 @@
       "title": "EnergyCurve",
       "type": "object"
     },
+    "Pause": {
+      "properties": {
+        "start_beat": {
+          "minimum": 0,
+          "title": "Start Beat",
+          "type": "integer"
+        },
+        "end_beat": {
+          "description": "exclusive; equals len(beats) if the pause runs to grid_end_time",
+          "minimum": 0,
+          "title": "End Beat",
+          "type": "integer"
+        },
+        "n_beats": {
+          "minimum": 1,
+          "title": "N Beats",
+          "type": "integer"
+        },
+        "start_time": {
+          "minimum": 0,
+          "title": "Start Time",
+          "type": "number"
+        },
+        "end_time": {
+          "minimum": 0,
+          "title": "End Time",
+          "type": "number"
+        },
+        "kind": {
+          "description": "drum_break needs stems (Extra 5)",
+          "enum": [
+            "silence",
+            "drum_break"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "level_db": {
+          "description": "mean loudness of the pause, dBFS",
+          "title": "Level Db",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_beat",
+        "end_beat",
+        "n_beats",
+        "start_time",
+        "end_time",
+        "kind",
+        "level_db"
+      ],
+      "title": "Pause",
+      "type": "object"
+    },
     "Provenance": {
       "properties": {
         "beat_tracker": {
@@ -331,7 +386,7 @@
   },
   "properties": {
     "schema_version": {
-      "default": "1.1",
+      "default": "1.2",
       "title": "Schema Version",
       "type": "string"
     },
@@ -375,6 +430,22 @@
         }
       ],
       "default": null
+    },
+    "pauses": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/Pause"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "null = not analysed, [] = none found",
+      "title": "Pauses"
     },
     "warnings": {
       "default": [],

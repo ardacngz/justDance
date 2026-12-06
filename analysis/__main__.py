@@ -1,6 +1,6 @@
 """Command line for the analysis stage.
 
-    python -m analysis analyze songs/my-song.mp3              # steps 1-5 + loudness -> output/my-song/analysis.json
+    python -m analysis analyze songs/my-song.mp3              # steps 1-5 + extras -> output/my-song/analysis.json
     python -m analysis normalize songs/my-song.mp3            # step 1 only -> input.wav
     python -m analysis beats songs/my-song.mp3                # steps 1-2 -> beats.json
     python -m analysis grid songs/my-song.mp3                 # steps 1-3 -> grid.json
@@ -134,13 +134,15 @@ def _grid(args: argparse.Namespace) -> int:
 def _analyze(args: argparse.Namespace) -> int:
     from analysis import build as step4
     from analysis import energy as extra1
+    from analysis import pauses as extra4
     from analysis.debug import write_analysis_plot
 
     try:
         info, result, grid, _, clicks = _steps_1_to_3(args)
         energy = extra1.run(info.path, grid)
-        analysis, path = step4.run(info.path.parent, info, result, grid,
-                                   checkpoint=args.checkpoint, snap=not args.no_snap, energy=energy)
+        pauses = extra4.run(energy, grid)
+        analysis, path = step4.run(info.path.parent, info, result, grid, checkpoint=args.checkpoint,
+                                   snap=not args.no_snap, energy=energy, pauses=pauses)
     except _errors() as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
@@ -151,6 +153,11 @@ def _analyze(args: argparse.Namespace) -> int:
     loud = int(np.argmax(energy.counts8))
     print(f"  loudness     0 = {energy.db_at_0:.1f} dBFS, 1 = {energy.db_at_1:.1f} dBFS; "
           f"quietest 8-count #{quiet} ({energy.counts8[quiet]:.2f}), loudest #{loud} ({energy.counts8[loud]:.2f})")
+    if pauses:
+        listed = ", ".join(f"{p.start_time:.2f}-{p.end_time:.2f} s ({p.n_beats} beats)" for p in pauses[:6])
+        print(f"  pauses       {len(pauses)}: {listed}" + (", ..." if len(pauses) > 6 else ""))
+    else:
+        print("  pauses       none (no silence of a beat or more inside the grid)")
     print(f"{clicks}  <- listen to check (extra-high click = start of an 8-count)")
     print(f"{plot}  <- look to check")
     _warn(analysis.warnings)
