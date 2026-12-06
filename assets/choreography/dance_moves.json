@@ -1,0 +1,1122 @@
+{
+  "version": "1.0",
+  "description": "Curated semantic movement units for one standing, front-facing dancer. No copied choreographic sequences.",
+  "moves": [
+    {
+      "id": "step_touch_right",
+      "name": "Step Touch Right",
+      "duration_beats": 2,
+      "category": "footwork",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "step_touch_left",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 1,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Step to the dancer's right with the right foot",
+          "arms": "Sweep both arms outward at waist height",
+          "torso": "Stay front-facing",
+          "weight_transfer": "right",
+          "accent": false
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Touch the left foot beside the right without transferring weight",
+          "arms": "Lower both arms beside the body",
+          "torso": "Stay front-facing",
+          "weight_transfer": "none",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "step_touch_left",
+      "name": "Step Touch Left",
+      "duration_beats": 2,
+      "category": "footwork",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "step_touch_right",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": -1,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Step to the dancer's left with the left foot",
+          "arms": "Sweep both arms outward at waist height",
+          "torso": "Stay front-facing",
+          "weight_transfer": "left",
+          "accent": false
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Touch the right foot beside the left without transferring weight",
+          "arms": "Lower both arms beside the body",
+          "torso": "Stay front-facing",
+          "weight_transfer": "none",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "side_swing_right",
+      "name": "Side Step with Arm Swing Right",
+      "duration_beats": 2,
+      "category": "footwork",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "side_swing_left",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 1,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Step right and transfer weight onto the right foot",
+          "arms": "Swing both arms forward and across the torso",
+          "torso": "Stay front-facing",
+          "weight_transfer": "right",
+          "accent": true
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Close the left foot toward the right",
+          "arms": "Swing both arms down and open",
+          "torso": "Stay front-facing",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "side_swing_left",
+      "name": "Side Step with Arm Swing Left",
+      "duration_beats": 2,
+      "category": "footwork",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "side_swing_right",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": -1,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Step left and transfer weight onto the left foot",
+          "arms": "Swing both arms forward and across the torso",
+          "torso": "Stay front-facing",
+          "weight_transfer": "left",
+          "accent": true
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Close the right foot toward the left",
+          "arms": "Swing both arms down and open",
+          "torso": "Stay front-facing",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "grapevine_right",
+      "name": "Grapevine Right",
+      "duration_beats": 4,
+      "category": "footwork",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "grapevine_left",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 2,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Step right with the right foot",
+          "arms": "Open both arms to the sides",
+          "torso": "Stay front-facing",
+          "weight_transfer": "right",
+          "accent": false
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Cross the left foot behind the right",
+          "arms": "Sweep arms across the chest",
+          "torso": "Stay front-facing",
+          "weight_transfer": "left",
+          "accent": false
+        },
+        {
+          "offset_beats": 2,
+          "duration_beats": 1,
+          "feet": "Step right again with the right foot",
+          "arms": "Open both arms",
+          "torso": "Stay front-facing",
+          "weight_transfer": "right",
+          "accent": true
+        },
+        {
+          "offset_beats": 3,
+          "duration_beats": 1,
+          "feet": "Touch the left foot beside the right",
+          "arms": "Bring hands to chest level",
+          "torso": "Stay front-facing",
+          "weight_transfer": "none",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "grapevine_left",
+      "name": "Grapevine Left",
+      "duration_beats": 4,
+      "category": "footwork",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "grapevine_right",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": -2,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Step left with the left foot",
+          "arms": "Open both arms to the sides",
+          "torso": "Stay front-facing",
+          "weight_transfer": "left",
+          "accent": false
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Cross the right foot behind the left",
+          "arms": "Sweep arms across the chest",
+          "torso": "Stay front-facing",
+          "weight_transfer": "right",
+          "accent": false
+        },
+        {
+          "offset_beats": 2,
+          "duration_beats": 1,
+          "feet": "Step left again with the left foot",
+          "arms": "Open both arms",
+          "torso": "Stay front-facing",
+          "weight_transfer": "left",
+          "accent": true
+        },
+        {
+          "offset_beats": 3,
+          "duration_beats": 1,
+          "feet": "Touch the right foot beside the left",
+          "arms": "Bring hands to chest level",
+          "torso": "Stay front-facing",
+          "weight_transfer": "none",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "knee_lift_right",
+      "name": "Knee Lift Right",
+      "duration_beats": 2,
+      "category": "levels",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "knee_lift_left",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Lift the right knee to a comfortable height while balancing on the left foot",
+          "arms": "Raise both hands to shoulder height",
+          "torso": "Stay upright and front-facing",
+          "weight_transfer": "left",
+          "accent": true
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Return the right foot beside the left",
+          "arms": "Lower both hands",
+          "torso": "Stay front-facing",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "knee_lift_left",
+      "name": "Knee Lift Left",
+      "duration_beats": 2,
+      "category": "levels",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "knee_lift_right",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Lift the left knee to a comfortable height while balancing on the right foot",
+          "arms": "Raise both hands to shoulder height",
+          "torso": "Stay upright and front-facing",
+          "weight_transfer": "right",
+          "accent": true
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Return the left foot beside the right",
+          "arms": "Lower both hands",
+          "torso": "Stay front-facing",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "punch_combo_right",
+      "name": "Punch Combination Right",
+      "duration_beats": 4,
+      "category": "arms",
+      "energy": "high",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "punch_combo_left",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "March in place with feet under hips",
+          "arms": "Punch the right fist forward at chest height",
+          "torso": "Keep shoulders relaxed and face front",
+          "weight_transfer": "left",
+          "accent": true
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "March in place",
+          "arms": "Retract right fist and punch left fist forward",
+          "torso": "Face front",
+          "weight_transfer": "right",
+          "accent": true
+        },
+        {
+          "offset_beats": 2,
+          "duration_beats": 1,
+          "feet": "March in place",
+          "arms": "Punch right fist diagonally upward",
+          "torso": "Face front",
+          "weight_transfer": "left",
+          "accent": true
+        },
+        {
+          "offset_beats": 3,
+          "duration_beats": 1,
+          "feet": "Set both feet under hips",
+          "arms": "Bring both fists safely back to chest",
+          "torso": "Face front",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "punch_combo_left",
+      "name": "Punch Combination Left",
+      "duration_beats": 4,
+      "category": "arms",
+      "energy": "high",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "punch_combo_right",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "March in place with feet under hips",
+          "arms": "Punch the left fist forward at chest height",
+          "torso": "Keep shoulders relaxed and face front",
+          "weight_transfer": "right",
+          "accent": true
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "March in place",
+          "arms": "Retract left fist and punch right fist forward",
+          "torso": "Face front",
+          "weight_transfer": "left",
+          "accent": true
+        },
+        {
+          "offset_beats": 2,
+          "duration_beats": 1,
+          "feet": "March in place",
+          "arms": "Punch left fist diagonally upward",
+          "torso": "Face front",
+          "weight_transfer": "right",
+          "accent": true
+        },
+        {
+          "offset_beats": 3,
+          "duration_beats": 1,
+          "feet": "Set both feet under hips",
+          "arms": "Bring both fists safely back to chest",
+          "torso": "Face front",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "arm_wave_right",
+      "name": "Arm Wave Right",
+      "duration_beats": 4,
+      "category": "arms",
+      "energy": "low",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "arm_wave_left",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 2,
+          "feet": "Keep both feet planted shoulder-width apart",
+          "arms": "Raise right hand and ripple the motion from shoulder through elbow to fingertips",
+          "torso": "Stay upright and front-facing",
+          "weight_transfer": "both",
+          "accent": false
+        },
+        {
+          "offset_beats": 2,
+          "duration_beats": 2,
+          "feet": "Keep both feet planted",
+          "arms": "Lower the right arm in a smooth wave and return hands to sides",
+          "torso": "Stay front-facing",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "arm_wave_left",
+      "name": "Arm Wave Left",
+      "duration_beats": 4,
+      "category": "arms",
+      "energy": "low",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": true,
+      "mirror_id": "arm_wave_right",
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 2,
+          "feet": "Keep both feet planted shoulder-width apart",
+          "arms": "Raise left hand and ripple the motion from shoulder through elbow to fingertips",
+          "torso": "Stay upright and front-facing",
+          "weight_transfer": "both",
+          "accent": false
+        },
+        {
+          "offset_beats": 2,
+          "duration_beats": 2,
+          "feet": "Keep both feet planted",
+          "arms": "Lower the left arm in a smooth wave and return hands to sides",
+          "torso": "Stay front-facing",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "march_in_place",
+      "name": "March in Place",
+      "duration_beats": 4,
+      "category": "footwork",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": false,
+      "mirror_id": null,
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Lift right foot a few inches and set it down",
+          "arms": "Swing left arm forward and right arm back",
+          "torso": "Stay upright and front-facing",
+          "weight_transfer": "left",
+          "accent": false
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Lift left foot a few inches and set it down",
+          "arms": "Swing right arm forward and left arm back",
+          "torso": "Stay front-facing",
+          "weight_transfer": "right",
+          "accent": false
+        },
+        {
+          "offset_beats": 2,
+          "duration_beats": 1,
+          "feet": "Repeat a small right-foot march",
+          "arms": "Continue opposite arm swing",
+          "torso": "Stay front-facing",
+          "weight_transfer": "left",
+          "accent": false
+        },
+        {
+          "offset_beats": 3,
+          "duration_beats": 1,
+          "feet": "Repeat a small left-foot march",
+          "arms": "Continue opposite arm swing",
+          "torso": "Stay front-facing",
+          "weight_transfer": "right",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "double_clap",
+      "name": "Double Clap",
+      "duration_beats": 2,
+      "category": "arms",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": false,
+      "mirror_id": null,
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Bounce softly through bent knees without leaving the floor",
+          "arms": "Clap once at chest height",
+          "torso": "Keep torso front-facing",
+          "weight_transfer": "both",
+          "accent": true
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Return to neutral stance",
+          "arms": "Clap a second time at chest height",
+          "torso": "Keep torso front-facing",
+          "weight_transfer": "both",
+          "accent": true
+        }
+      ]
+    },
+    {
+      "id": "hip_sway",
+      "name": "Hip Sway",
+      "duration_beats": 4,
+      "category": "groove",
+      "energy": "low",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": false,
+      "mirror_id": null,
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Shift weight gently to the left foot",
+          "arms": "Keep arms relaxed by sides",
+          "torso": "Move hips slightly left, chest front",
+          "weight_transfer": "left",
+          "accent": false
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Return weight to center",
+          "arms": "Let hands follow the sway",
+          "torso": "Keep chest front",
+          "weight_transfer": "both",
+          "accent": false
+        },
+        {
+          "offset_beats": 2,
+          "duration_beats": 1,
+          "feet": "Shift weight gently to the right foot",
+          "arms": "Keep arms relaxed",
+          "torso": "Move hips slightly right, chest front",
+          "weight_transfer": "right",
+          "accent": false
+        },
+        {
+          "offset_beats": 3,
+          "duration_beats": 1,
+          "feet": "Return weight to center",
+          "arms": "Let hands follow the sway",
+          "torso": "Keep chest front",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "v_step",
+      "name": "V-Step",
+      "duration_beats": 4,
+      "category": "footwork",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": false,
+      "mirror_id": null,
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Step right foot diagonally forward-right",
+          "arms": "Open forearms outward",
+          "torso": "Stay front-facing",
+          "weight_transfer": "right",
+          "accent": false
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Step left foot diagonally forward-left",
+          "arms": "Open arms to a comfortable V",
+          "torso": "Stay front-facing",
+          "weight_transfer": "both",
+          "accent": false
+        },
+        {
+          "offset_beats": 2,
+          "duration_beats": 1,
+          "feet": "Step right foot back to center",
+          "arms": "Lower forearms",
+          "torso": "Stay front-facing",
+          "weight_transfer": "right",
+          "accent": false
+        },
+        {
+          "offset_beats": 3,
+          "duration_beats": 1,
+          "feet": "Bring left foot beside right",
+          "arms": "Return arms to sides",
+          "torso": "Stay front-facing",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "shoulder_bounce",
+      "name": "Shoulder Bounce",
+      "duration_beats": 2,
+      "category": "groove",
+      "energy": "low",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": false,
+      "mirror_id": null,
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Stand with feet planted and knees soft",
+          "arms": "Lift both shoulders in a small rhythmic shrug",
+          "torso": "Keep head level and face front",
+          "weight_transfer": "both",
+          "accent": true
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Keep feet planted",
+          "arms": "Release shoulders and settle to neutral",
+          "torso": "Keep head level",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "jumping_jack",
+      "name": "Low-Impact Jumping Jack",
+      "duration_beats": 2,
+      "category": "whole_body",
+      "energy": "high",
+      "difficulty": 2,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": false,
+      "mirror_id": null,
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Step right foot out, then left foot out without jumping",
+          "arms": "Raise arms laterally to shoulder height",
+          "torso": "Stay upright and front-facing",
+          "weight_transfer": "both",
+          "accent": true
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Step right foot in, then left foot in",
+          "arms": "Lower arms to sides",
+          "torso": "Stay front-facing",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "freestyle_bounce",
+      "name": "Freestyle Bounce",
+      "duration_beats": 2,
+      "category": "groove",
+      "energy": "medium",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": false,
+      "mirror_id": null,
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Make a small in-place knee bend and rise",
+          "arms": "Alternate a relaxed right then left forearm pulse",
+          "torso": "Keep feet under hips and face front",
+          "weight_transfer": "both",
+          "accent": false
+        },
+        {
+          "offset_beats": 1,
+          "duration_beats": 1,
+          "feet": "Repeat a small knee bend and rise",
+          "arms": "Pulse both forearms inward then return",
+          "torso": "Keep movement compact",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "neutral_hold",
+      "name": "Neutral Hold",
+      "duration_beats": 1,
+      "category": "transition",
+      "energy": "low",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": false,
+      "mirror_id": null,
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Stand with feet hip-width apart and knees relaxed",
+          "arms": "Rest arms naturally at sides",
+          "torso": "Face front with upright posture",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    },
+    {
+      "id": "reset_step",
+      "name": "Reset Step",
+      "duration_beats": 1,
+      "category": "transition",
+      "energy": "low",
+      "difficulty": 1,
+      "supported_bpm": {
+        "min": 70,
+        "max": 170
+      },
+      "mirrorable": false,
+      "mirror_id": null,
+      "repeatable": true,
+      "start_pose": "neutral_standing",
+      "end_pose": "neutral_standing",
+      "start_support": "both",
+      "end_support": "both",
+      "start_orientation": "front",
+      "end_orientation": "front",
+      "net_displacement": {
+        "x_steps": 0,
+        "y_steps": 0
+      },
+      "compatible_with": [
+        "*"
+      ],
+      "steps": [
+        {
+          "offset_beats": 0,
+          "duration_beats": 1,
+          "feet": "Step gently in place and settle both feet under hips",
+          "arms": "Bring arms to a relaxed neutral position",
+          "torso": "Face front and regain balance",
+          "weight_transfer": "both",
+          "accent": false
+        }
+      ]
+    }
+  ]
+}

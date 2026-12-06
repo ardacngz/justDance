@@ -1,0 +1,28 @@
+{
+  "version": "1.0",
+  "default_energy": "medium",
+  "max_difficulty": {"easy": 1, "medium": 2, "hard": 3},
+  "max_abs_phrase_displacement_steps": 2,
+  "max_abs_cumulative_displacement_steps": 4,
+  "phrase_motif_pattern": ["A", "A_mirrored", "B", "A"],
+  "motif_cycle_phrases": 4,
+  "weights": {
+    "energy_compatibility": 3.0,
+    "downbeat_start": 1.5,
+    "transition_continuity": 4.0,
+    "motif_reuse": 2.5,
+    "movement_diversity": 0.7,
+    "spatial_stability": 2.0,
+    "difficulty_fit": 1.0,
+    "accent_capability": 1.5
+  },
+  "energy_to_move_energy": {
+    "low": ["low"],
+    "medium": ["low", "medium"],
+    "high": ["medium", "high"]
+  },
+  "pause_policy": "Use neutral_hold for full-beat pauses; reduce selection energy for partial pauses.",
+  "accent_policy": "Prefer accent-capable actions only when input provides a strong accent; do not infer instruments.",
+  "section_policy": "When section labels exist, prefer the same motif for equal normalized section labels; otherwise use phrase_motif_pattern without assigning song-part names.",
+  "bpm_fallback_policy": "Moves outside their supported BPM range are excluded. If the candidate set is empty, use neutral_hold and record a warning; fail if even the hold is incompatible."
+}

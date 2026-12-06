@@ -2,6 +2,8 @@
 
 Turn a song into a Just Dance-style video of a dancer performing a solo routine. The song is the only input.
 
+The currently implemented `choreograph` command consumes Team 1's beat analysis and exact source WAV, and writes a structured, beat-aligned movement plan. It does not generate a video prompt or video. See [choreography engine documentation](docs/choreography_generation.md).
+
 ```
 python -m justdance song.mp3
 ```
@@ -43,3 +45,14 @@ You also need `ffmpeg` installed.
 - Work on a branch, open a pull request, and get one teammate's review before merging into `main`.
 - Changing a shared file format needs everyone's agreement; update `examples/` in the same pull request.
 - Keep `FAL_KEY` in `.env` only, never in a commit.
+
+## Beat-aligned choreography
+
+Use Team 1's `runs/<song_slug>/analysis.json` and matching, unmodified `input.wav`:
+
+```bash
+python -m justdance choreograph runs/my-song/analysis.json \
+  --audio runs/my-song/input.wav --difficulty easy --seed 42
+```
+
+The command validates the WAV SHA256, PCM format, sample rate and duration before writing structured choreography, a timeline, a text summary and a structural evaluation report. Add `--debug` to create a separate click-track diagnostic WAV. A synthetic example can be recreated with `python -m tests.choreography.create_synthetic_run` and generated with the same CLI command under `runs/synthetic-demo/`.

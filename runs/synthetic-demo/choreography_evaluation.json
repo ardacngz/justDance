@@ -1,0 +1,30 @@
+{
+  "structural_validation": "passed",
+  "beat_coverage_percent": 100.0,
+  "gap_count_beats": 0,
+  "overlap_count_beats": 0,
+  "max_timestamp_alignment_error_seconds": 0.0,
+  "invalid_transition_count": 0,
+  "movement_frequency": {
+    "arm_wave_left": 2,
+    "neutral_hold": 2,
+    "reset_step": 2,
+    "shoulder_bounce": 2
+  },
+  "movement_diversity_unique_over_total": 0.5,
+  "motif_phrase_counts": {
+    "A": 2
+  },
+  "reused_motif_phrase_count": 1,
+  "identical_move_sequence_reuse_count": 1,
+  "max_estimated_cumulative_spatial_displacement_steps": 0.0,
+  "difficulty_distribution": {
+    "1": 8
+  },
+  "fallback_usage": [],
+  "warnings": [
+    "Source beat grid contains interpolated beats; their timestamps are used as provided."
+  ],
+  "errors": [],
+  "quality_note": "Structural timing/state checks only; not a subjective dance-quality or biomechanical-feasibility score."
+}

@@ -1,0 +1,18 @@
+Song: synthetic | strategy: rule_based | partial: False
+
+Phrase 1 | Motif A | Beats 1-8 | Energy low
+  Counts 1-4: Arm Wave Left
+  Counts 5-6: Shoulder Bounce
+  Counts 7-7: Neutral Hold
+  Counts 8-8: Reset Step
+
+Phrase 2 | Motif A | Beats 9-16 | Energy high
+  Counts 1-4: Arm Wave Left (mirrored)
+  Counts 5-6: Shoulder Bounce
+  Counts 7-7: Neutral Hold
+  Counts 8-8: Reset Step
+
+Leading neutral hold: 0.000-0.200s
+Trailing neutral hold: 8.200-8.400s
+Warnings:
+- Source beat grid contains interpolated beats; their timestamps are used as provided.
