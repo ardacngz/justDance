@@ -1,92 +1,118 @@
-"""Versioned JSON movement library with strict semantic validation."""
+"""Adapter for the team's canonical root ``moves.json`` file.
+
+This module validates and reads the shared schema as-is. It deliberately does
+not manufacture beat actions, energy labels, foot support, or displacement data
+that the canonical library does not provide.
+"""
 import json
 from pathlib import Path
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-_ENERGIES = {"low", "medium", "high"}
-_SUPPORTS = {"left", "right", "both", "none", "alternating"}
 
-class Step(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    offset_beats: int = Field(ge=0)
-    duration_beats: int = Field(gt=0)
-    feet: str
-    arms: str
-    torso: str
-    weight_transfer: str
-    accent: bool = False
+class MoveGeneration(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    mode: Literal["generate", "generate_and_flip", "flip"]
+    flip_of: int | None = None
 
 
 class Move(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    id: str
-    name: str
-    duration_beats: int = Field(gt=0)
+    model_config = ConfigDict(extra="allow")
+    id: int = Field(gt=0)
+    name: str = Field(min_length=1)
     category: str
-    energy: str
-    difficulty: int = Field(ge=1, le=3)
-    supported_bpm: dict[str, float]
-    mirrorable: bool
-    mirror_id: str | None
-    repeatable: bool
+    side: Literal["left", "right"] | None = None
+    definition: str = Field(min_length=1)
+    body_parts: list[str]
+    seated_ok: Literal["yes", "no", "partial"]
+    fine_finger_control: bool
+    balance_needed: bool
+    impact: Literal["low", "medium", "high"]
+    quality: str
+    reference_image: Literal["seated", "standing"]
     start_pose: str
     end_pose: str
-    start_support: str
-    end_support: str
-    start_orientation: str
-    end_orientation: str
-    net_displacement: dict[str, float]
-    compatible_with: list[str]
-    steps: list[Step]
+    counts: int = Field(gt=0)
+    generation: MoveGeneration
+    status: str
 
-    @model_validator(mode="after")
-    def check_steps(self):
-        if self.energy not in _ENERGIES:
-            raise ValueError(f"{self.id}: energy must be low, medium, or high")
-        if set(self.supported_bpm) != {"min", "max"} or self.supported_bpm["min"] <= 0 or self.supported_bpm["max"] < self.supported_bpm["min"]:
-            raise ValueError(f"{self.id}: invalid supported BPM range")
-        if self.start_support not in _SUPPORTS or self.end_support not in _SUPPORTS:
-            raise ValueError(f"{self.id}: invalid support-foot state")
-        if set(self.net_displacement) != {"x_steps", "y_steps"}:
-            raise ValueError(f"{self.id}: net_displacement requires x_steps and y_steps")
-        cursor = 0
-        for step in self.steps:
-            if step.weight_transfer not in _SUPPORTS:
-                raise ValueError(f"{self.id}: invalid action weight_transfer {step.weight_transfer}")
-            if step.offset_beats != cursor:
-                raise ValueError(f"{self.id}: actions have gap/overlap at beat {cursor}")
-            cursor += step.duration_beats
-        if cursor != self.duration_beats:
-            raise ValueError(f"{self.id}: actions cover {cursor}, expected {self.duration_beats} beats")
-        if self.mirrorable != (self.mirror_id is not None):
-            raise ValueError(f"{self.id}: mirrorable and mirror_id must agree")
-        return self
+    @property
+    def duration_beats(self) -> int:
+        return self.counts
+
+    @property
+    def derived_difficulty(self) -> int:
+        """Conservative local difficulty tier derived from available metadata.
+
+        The canonical file has no difficulty field. The rule is documented in
+        mapping_rules.json and is used only for configured difficulty filtering.
+        """
+        score = int(self.balance_needed) + int(self.fine_finger_control) + int(self.impact == "high")
+        return 1 if score == 0 else 2 if score == 1 else 3
 
 
 class MoveLibrary(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="allow")
     version: str
-    description: str
+    conventions: dict[str, Any]
     moves: list[Move]
 
     @model_validator(mode="after")
-    def unique_and_reciprocal(self):
-        ids = [m.id for m in self.moves]
+    def unique_and_valid_flip_targets(self):
+        ids = [move.id for move in self.moves]
         if len(ids) != len(set(ids)):
-            raise ValueError("move IDs must be unique")
-        by_id = {m.id: m for m in self.moves}
+            raise ValueError("moves.json must contain unique numeric movement IDs")
+        known = set(ids)
         for move in self.moves:
-            if move.mirror_id and (move.mirror_id not in by_id or by_id[move.mirror_id].mirror_id != move.id):
-                raise ValueError(f"{move.id}: mirror pair must exist and be reciprocal")
+            if move.generation.flip_of is not None and move.generation.flip_of not in known:
+                raise ValueError(f"Move {move.id} references unknown flip_of ID {move.generation.flip_of}")
         return self
 
+    def by_id(self) -> dict[int, Move]:
+        return {move.id: move for move in self.moves}
 
-def load_library(path: str | Path) -> MoveLibrary:
-    return MoveLibrary.model_validate_json(Path(path).read_text(encoding="utf-8"))
+    def mirror_id(self, move_id: int) -> int | None:
+        move = self.by_id()[move_id]
+        if move.generation.mode == "flip":
+            return move.generation.flip_of
+        return next((m.id for m in self.moves if m.generation.mode == "flip" and m.generation.flip_of == move_id), None)
+
+    def motif_root_id(self, move_id: int) -> int:
+        move = self.by_id()[move_id]
+        return move.generation.flip_of if move.generation.mode == "flip" and move.generation.flip_of else move_id
 
 
-def mirror_move(move: Move, library: MoveLibrary) -> Move:
-    if not move.mirrorable or not move.mirror_id:
-        raise ValueError(f"Move {move.id} has no defined mirrored version")
-    return next(item for item in library.moves if item.id == move.mirror_id)
+def load_library(path: str | Path = "moves.json") -> MoveLibrary:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return MoveLibrary.model_validate(data)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Could not load canonical moves.json: {exc}") from exc
+
+
+def movement_catalog(library: MoveLibrary, *, posture: str, max_difficulty: int) -> list[dict[str, Any]]:
+    """Return semantic movement metadata only; omit render prompts/style fields."""
+    return [
+        {
+            "id": move.id,
+            "name": move.name,
+            "duration_beats": move.counts,
+            "category": move.category,
+            "side": move.side,
+            "definition": move.definition,
+            "body_parts": move.body_parts,
+            "posture": move.reference_image,
+            "start_pose": move.start_pose,
+            "end_pose": move.end_pose,
+            "impact": move.impact,
+            "quality": move.quality,
+            "derived_difficulty": move.derived_difficulty,
+            "balance_needed": move.balance_needed,
+            "fine_finger_control": move.fine_finger_control,
+            "generation_mode": move.generation.mode,
+            "flip_of": move.generation.flip_of,
+        }
+        for move in library.moves
+        if move.reference_image == posture and move.derived_difficulty <= max_difficulty
+    ]

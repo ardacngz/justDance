@@ -1,28 +1,22 @@
 {
-  "version": "1.0",
-  "default_energy": "medium",
-  "max_difficulty": {"easy": 1, "medium": 2, "hard": 3},
-  "max_abs_phrase_displacement_steps": 2,
-  "max_abs_cumulative_displacement_steps": 4,
+  "version": "2.0",
+  "default_posture": "standing",
+  "difficulty_levels": {"easy": 1, "medium": 2, "hard": 3},
+  "difficulty_derivation": "The canonical moves.json has no difficulty field. Derived tier = 1 + balance_needed + fine_finger_control + (impact == high), capped at 3. This is a local filter, not a canonical move edit.",
   "phrase_motif_pattern": ["A", "A_mirrored", "B", "A"],
-  "motif_cycle_phrases": 4,
   "weights": {
-    "energy_compatibility": 3.0,
-    "downbeat_start": 1.5,
-    "transition_continuity": 4.0,
-    "motif_reuse": 2.5,
-    "movement_diversity": 0.7,
-    "spatial_stability": 2.0,
-    "difficulty_fit": 1.0,
-    "accent_capability": 1.5
+    "optional_energy_quality_preference": 0.3,
+    "downbeat_start": 1.0,
+    "motif_reuse": 5.0,
+    "category_diversity": 1.0,
+    "low_impact_accessibility": 0.5
   },
-  "energy_to_move_energy": {
-    "low": ["low"],
-    "medium": ["low", "medium"],
-    "high": ["medium", "high"]
+  "optional_energy_quality_preferences": {
+    "low": ["smooth", "bouncy"],
+    "medium": ["bouncy", "smooth", "sharp"],
+    "high": ["bouncy", "sharp"]
   },
-  "pause_policy": "Use neutral_hold for full-beat pauses; reduce selection energy for partial pauses.",
-  "accent_policy": "Prefer accent-capable actions only when input provides a strong accent; do not infer instruments.",
-  "section_policy": "When section labels exist, prefer the same motif for equal normalized section labels; otherwise use phrase_motif_pattern without assigning song-part names.",
-  "bpm_fallback_policy": "Moves outside their supported BPM range are excluded. If the candidate set is empty, use neutral_hold and record a warning; fail if even the hold is incompatible."
+  "spatial_policy": "moves.json provides no spatial-displacement metadata; do not claim spatial drift is validated. Prefer the single canonical posture and pose transition metadata.",
+  "transition_policy": "moves.json states that moves start/end in the same neutral pose. Validate end_pose-to-next-start_pose equality only. Supporting-foot, body-orientation and exact spatial transition checks are unavailable.",
+  "incomplete_phrase_policy": "All current canonical moves have counts=8. Preserve any incomplete final phrase as an explicit neutral hold; do not truncate a movement or invent a shorter move."
 }

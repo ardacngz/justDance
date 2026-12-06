@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "song": {
     "slug": "synthetic",
     "sha256": "7d65c76b5707cb1759f8f6cca739dda15cf2bf7098c55d9e3b18b5c0c7a8a992",
@@ -12,8 +12,9 @@
     "strategy": "rule_based",
     "seed": 42,
     "difficulty": "easy",
-    "move_library_version": "1.0",
-    "mapping_rules_version": "1.0",
+    "posture": "standing",
+    "move_library_version": "0.2",
+    "mapping_rules_version": "2.0",
     "source_wav": {
       "sha256": "7d65c76b5707cb1759f8f6cca739dda15cf2bf7098c55d9e3b18b5c0c7a8a992",
       "duration_s": 8.4,
@@ -49,168 +50,44 @@
       "is_pickup": false,
       "moves": [
         {
-          "move_id": "arm_wave_left",
-          "name": "Arm Wave Left",
+          "move_id": 93,
+          "name": "Box step",
+          "definition": "Step forward, to the side, back and to the side to draw a square.",
+          "category": "Full body / steps",
+          "side": null,
+          "body_parts": [
+            "left_leg",
+            "right_leg"
+          ],
           "mirrored": false,
           "start_beat": 0,
-          "end_beat": 4,
+          "end_beat": 8,
           "start_time": 0.2,
-          "end_time": 2.2,
-          "duration_beats": 4,
-          "start_pose": "neutral_standing",
-          "end_pose": "neutral_standing",
-          "start_support": "both",
-          "end_support": "both",
-          "start_orientation": "front",
-          "end_orientation": "front",
-          "net_displacement": {
-            "x_steps": 0.0,
-            "y_steps": 0.0
-          },
-          "energy": "low",
-          "difficulty": 1,
+          "end_time": 4.2,
+          "duration_beats": 8,
+          "start_pose": "standing_neutral",
+          "end_pose": "standing_neutral",
+          "posture": "standing",
+          "impact": "low",
+          "quality": "smooth",
+          "difficulty_level": 1,
+          "refinement_rationale": null,
           "actions": [
             {
               "start_beat": 0,
-              "end_beat": 2,
-              "start_time": 0.2,
-              "end_time": 1.2,
-              "feet": "Keep both feet planted shoulder-width apart",
-              "arms": "Raise left hand and ripple the motion from shoulder through elbow to fingertips",
-              "torso": "Stay upright and front-facing",
-              "weight_transfer": "both",
-              "accent": false
-            },
-            {
-              "start_beat": 2,
-              "end_beat": 4,
-              "start_time": 1.2,
-              "end_time": 2.2,
-              "feet": "Keep both feet planted",
-              "arms": "Lower the left arm in a smooth wave and return hands to sides",
-              "torso": "Stay front-facing",
-              "weight_transfer": "both",
-              "accent": false
-            }
-          ]
-        },
-        {
-          "move_id": "shoulder_bounce",
-          "name": "Shoulder Bounce",
-          "mirrored": false,
-          "start_beat": 4,
-          "end_beat": 6,
-          "start_time": 2.2,
-          "end_time": 3.2,
-          "duration_beats": 2,
-          "start_pose": "neutral_standing",
-          "end_pose": "neutral_standing",
-          "start_support": "both",
-          "end_support": "both",
-          "start_orientation": "front",
-          "end_orientation": "front",
-          "net_displacement": {
-            "x_steps": 0.0,
-            "y_steps": 0.0
-          },
-          "energy": "low",
-          "difficulty": 1,
-          "actions": [
-            {
-              "start_beat": 4,
-              "end_beat": 5,
-              "start_time": 2.2,
-              "end_time": 2.7,
-              "feet": "Stand with feet planted and knees soft",
-              "arms": "Lift both shoulders in a small rhythmic shrug",
-              "torso": "Keep head level and face front",
-              "weight_transfer": "both",
-              "accent": true
-            },
-            {
-              "start_beat": 5,
-              "end_beat": 6,
-              "start_time": 2.7,
-              "end_time": 3.2,
-              "feet": "Keep feet planted",
-              "arms": "Release shoulders and settle to neutral",
-              "torso": "Keep head level",
-              "weight_transfer": "both",
-              "accent": false
-            }
-          ]
-        },
-        {
-          "move_id": "neutral_hold",
-          "name": "Neutral Hold",
-          "mirrored": false,
-          "start_beat": 6,
-          "end_beat": 7,
-          "start_time": 3.2,
-          "end_time": 3.7,
-          "duration_beats": 1,
-          "start_pose": "neutral_standing",
-          "end_pose": "neutral_standing",
-          "start_support": "both",
-          "end_support": "both",
-          "start_orientation": "front",
-          "end_orientation": "front",
-          "net_displacement": {
-            "x_steps": 0.0,
-            "y_steps": 0.0
-          },
-          "energy": "low",
-          "difficulty": 1,
-          "actions": [
-            {
-              "start_beat": 6,
-              "end_beat": 7,
-              "start_time": 3.2,
-              "end_time": 3.7,
-              "feet": "Stand with feet hip-width apart and knees relaxed",
-              "arms": "Rest arms naturally at sides",
-              "torso": "Face front with upright posture",
-              "weight_transfer": "both",
-              "accent": false
-            }
-          ]
-        },
-        {
-          "move_id": "reset_step",
-          "name": "Reset Step",
-          "mirrored": false,
-          "start_beat": 7,
-          "end_beat": 8,
-          "start_time": 3.7,
-          "end_time": 4.2,
-          "duration_beats": 1,
-          "start_pose": "neutral_standing",
-          "end_pose": "neutral_standing",
-          "start_support": "both",
-          "end_support": "both",
-          "start_orientation": "front",
-          "end_orientation": "front",
-          "net_displacement": {
-            "x_steps": 0.0,
-            "y_steps": 0.0
-          },
-          "energy": "low",
-          "difficulty": 1,
-          "actions": [
-            {
-              "start_beat": 7,
               "end_beat": 8,
-              "start_time": 3.7,
+              "start_time": 0.2,
               "end_time": 4.2,
-              "feet": "Step gently in place and settle both feet under hips",
-              "arms": "Bring arms to a relaxed neutral position",
-              "torso": "Face front and regain balance",
-              "weight_transfer": "both",
-              "accent": false
+              "description": "Step forward, to the side, back and to the side to draw a square.",
+              "body_parts": [
+                "left_leg",
+                "right_leg"
+              ]
             }
           ]
         }
-      ]
+      ],
+      "holds": []
     },
     {
       "phrase_id": 1,
@@ -224,172 +101,52 @@
       "is_pickup": false,
       "moves": [
         {
-          "move_id": "arm_wave_left",
-          "name": "Arm Wave Left",
-          "mirrored": true,
+          "move_id": 93,
+          "name": "Box step",
+          "definition": "Step forward, to the side, back and to the side to draw a square.",
+          "category": "Full body / steps",
+          "side": null,
+          "body_parts": [
+            "left_leg",
+            "right_leg"
+          ],
+          "mirrored": false,
           "start_beat": 8,
-          "end_beat": 12,
+          "end_beat": 16,
           "start_time": 4.2,
-          "end_time": 6.2,
-          "duration_beats": 4,
-          "start_pose": "neutral_standing",
-          "end_pose": "neutral_standing",
-          "start_support": "both",
-          "end_support": "both",
-          "start_orientation": "front",
-          "end_orientation": "front",
-          "net_displacement": {
-            "x_steps": 0.0,
-            "y_steps": 0.0
-          },
-          "energy": "low",
-          "difficulty": 1,
+          "end_time": 8.2,
+          "duration_beats": 8,
+          "start_pose": "standing_neutral",
+          "end_pose": "standing_neutral",
+          "posture": "standing",
+          "impact": "low",
+          "quality": "smooth",
+          "difficulty_level": 1,
+          "refinement_rationale": null,
           "actions": [
             {
               "start_beat": 8,
-              "end_beat": 10,
-              "start_time": 4.2,
-              "end_time": 5.2,
-              "feet": "Keep both feet planted shoulder-width apart",
-              "arms": "Raise left hand and ripple the motion from shoulder through elbow to fingertips",
-              "torso": "Stay upright and front-facing",
-              "weight_transfer": "both",
-              "accent": false
-            },
-            {
-              "start_beat": 10,
-              "end_beat": 12,
-              "start_time": 5.2,
-              "end_time": 6.2,
-              "feet": "Keep both feet planted",
-              "arms": "Lower the left arm in a smooth wave and return hands to sides",
-              "torso": "Stay front-facing",
-              "weight_transfer": "both",
-              "accent": false
-            }
-          ]
-        },
-        {
-          "move_id": "shoulder_bounce",
-          "name": "Shoulder Bounce",
-          "mirrored": false,
-          "start_beat": 12,
-          "end_beat": 14,
-          "start_time": 6.2,
-          "end_time": 7.2,
-          "duration_beats": 2,
-          "start_pose": "neutral_standing",
-          "end_pose": "neutral_standing",
-          "start_support": "both",
-          "end_support": "both",
-          "start_orientation": "front",
-          "end_orientation": "front",
-          "net_displacement": {
-            "x_steps": 0.0,
-            "y_steps": 0.0
-          },
-          "energy": "low",
-          "difficulty": 1,
-          "actions": [
-            {
-              "start_beat": 12,
-              "end_beat": 13,
-              "start_time": 6.2,
-              "end_time": 6.7,
-              "feet": "Stand with feet planted and knees soft",
-              "arms": "Lift both shoulders in a small rhythmic shrug",
-              "torso": "Keep head level and face front",
-              "weight_transfer": "both",
-              "accent": true
-            },
-            {
-              "start_beat": 13,
-              "end_beat": 14,
-              "start_time": 6.7,
-              "end_time": 7.2,
-              "feet": "Keep feet planted",
-              "arms": "Release shoulders and settle to neutral",
-              "torso": "Keep head level",
-              "weight_transfer": "both",
-              "accent": false
-            }
-          ]
-        },
-        {
-          "move_id": "neutral_hold",
-          "name": "Neutral Hold",
-          "mirrored": false,
-          "start_beat": 14,
-          "end_beat": 15,
-          "start_time": 7.2,
-          "end_time": 7.7,
-          "duration_beats": 1,
-          "start_pose": "neutral_standing",
-          "end_pose": "neutral_standing",
-          "start_support": "both",
-          "end_support": "both",
-          "start_orientation": "front",
-          "end_orientation": "front",
-          "net_displacement": {
-            "x_steps": 0.0,
-            "y_steps": 0.0
-          },
-          "energy": "low",
-          "difficulty": 1,
-          "actions": [
-            {
-              "start_beat": 14,
-              "end_beat": 15,
-              "start_time": 7.2,
-              "end_time": 7.7,
-              "feet": "Stand with feet hip-width apart and knees relaxed",
-              "arms": "Rest arms naturally at sides",
-              "torso": "Face front with upright posture",
-              "weight_transfer": "both",
-              "accent": false
-            }
-          ]
-        },
-        {
-          "move_id": "reset_step",
-          "name": "Reset Step",
-          "mirrored": false,
-          "start_beat": 15,
-          "end_beat": 16,
-          "start_time": 7.7,
-          "end_time": 8.2,
-          "duration_beats": 1,
-          "start_pose": "neutral_standing",
-          "end_pose": "neutral_standing",
-          "start_support": "both",
-          "end_support": "both",
-          "start_orientation": "front",
-          "end_orientation": "front",
-          "net_displacement": {
-            "x_steps": 0.0,
-            "y_steps": 0.0
-          },
-          "energy": "low",
-          "difficulty": 1,
-          "actions": [
-            {
-              "start_beat": 15,
               "end_beat": 16,
-              "start_time": 7.7,
+              "start_time": 4.2,
               "end_time": 8.2,
-              "feet": "Step gently in place and settle both feet under hips",
-              "arms": "Bring arms to a relaxed neutral position",
-              "torso": "Face front and regain balance",
-              "weight_transfer": "both",
-              "accent": false
+              "description": "Step forward, to the side, back and to the side to draw a square.",
+              "body_parts": [
+                "left_leg",
+                "right_leg"
+              ]
             }
           ]
         }
-      ]
+      ],
+      "holds": []
     }
   ],
+  "library_suggestions": [],
+  "overall_rationale": null,
   "warnings": [
-    "Source beat grid contains interpolated beats; their timestamps are used as provided."
+    "Source beat grid contains interpolated beats; their timestamps are used as provided.",
+    "Pose transitions are checked from moves.json. Supporting foot, orientation and spatial drift are not validated because the canonical file does not define those fields.",
+    "moves.json does not define supported BPM ranges; no BPM compatibility filtering is possible."
   ],
   "validation": {
     "structural_validation": "passed",
@@ -399,26 +156,23 @@
     "max_timestamp_alignment_error_seconds": 0.0,
     "invalid_transition_count": 0,
     "movement_frequency": {
-      "arm_wave_left": 2,
-      "neutral_hold": 2,
-      "reset_step": 2,
-      "shoulder_bounce": 2
+      "93": 2
     },
     "movement_diversity_unique_over_total": 0.5,
     "motif_phrase_counts": {
       "A": 2
     },
-    "reused_motif_phrase_count": 1,
-    "identical_move_sequence_reuse_count": 1,
-    "max_estimated_cumulative_spatial_displacement_steps": 0.0,
     "difficulty_distribution": {
-      "1": 8
+      "1": 2
     },
+    "max_estimated_cumulative_spatial_displacement_steps": null,
     "fallback_usage": [],
     "warnings": [
-      "Source beat grid contains interpolated beats; their timestamps are used as provided."
+      "Source beat grid contains interpolated beats; their timestamps are used as provided.",
+      "Pose transitions are checked from moves.json. Supporting foot, orientation and spatial drift are not validated because the canonical file does not define those fields.",
+      "moves.json does not define supported BPM ranges; no BPM compatibility filtering is possible."
     ],
     "errors": [],
-    "quality_note": "Structural timing/state checks only; not a subjective dance-quality or biomechanical-feasibility score."
+    "quality_note": "Structural checks only. Canonical library has no support-foot, orientation, or spatial displacement fields; this is not biomechanical validation."
   }
 }

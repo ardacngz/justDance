@@ -41,12 +41,11 @@ def write_timeline(choreo, analysis, path: str | Path):
     phrase_boundaries = {p.start_time for p in choreo.phrases} | {p.end_time for p in choreo.phrases}
     for boundary in sorted(phrase_boundaries):
         ax.axvline(boundary, color="#7c3aed", linestyle="--", linewidth=1.15, alpha=.7)
-    colors = {"low": "#93c5fd", "medium": "#86efac", "high": "#fca5a5"}
     short_names = {"Neutral Hold": "Hold", "Reset Step": "Reset", "Shoulder Bounce": "Shoulder", "Freestyle Bounce": "Bounce"}
     for y, phrase in enumerate(choreo.phrases):
         for move in phrase.moves:
             ax.add_patch(Rectangle((move.start_time, y-.32), move.end_time-move.start_time, .64,
-                                   facecolor=colors.get(move.energy, "#ddd6fe"), edgecolor="#374151", linewidth=.6))
+                                   facecolor={"low": "#93c5fd", "medium": "#86efac", "high": "#fca5a5"}.get(move.impact, "#ddd6fe"), edgecolor="#374151", linewidth=.6))
             width = move.end_time - move.start_time
             label = short_names.get(move.name, move.name) if width < .9 else move.name
             ax.text((move.start_time+move.end_time)/2, y, label, ha="center", va="center",
