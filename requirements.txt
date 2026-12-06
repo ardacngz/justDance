@@ -1,5 +1,17 @@
+# shared
+numpy
+pydantic>=2
+python-dotenv
+requests
+
+# analysis (Arda)
 librosa
 soundfile
-numpy
-fal-client
-python-dotenv
+
+# character (Ahmet)
+mediapipe
+opencv-python
+pillow
+
+# tests
+pytest
