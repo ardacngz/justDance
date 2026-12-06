@@ -131,6 +131,7 @@ def _grid(args: argparse.Namespace) -> int:
 
 def _analyze(args: argparse.Namespace) -> int:
     from analysis import build as step4
+    from analysis.debug import write_analysis_plot
 
     try:
         info, result, grid, _, clicks = _steps_1_to_3(args)
@@ -139,9 +140,11 @@ def _analyze(args: argparse.Namespace) -> int:
     except _errors() as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
+    plot = write_analysis_plot(info.path, analysis, info.path.parent / "analysis_debug.png")
     print(f"{path}  (schema {analysis.schema_version}, validated)")
     _print_grid_summary(info, result, grid)
     print(f"{clicks}  <- listen to check (extra-high click = start of an 8-count)")
+    print(f"{plot}  <- look to check")
     _warn(analysis.warnings)
     return 0
 

@@ -158,6 +158,7 @@ def test_cli_analyze_writes_a_valid_analysis_json(tmp_path):
     out = tmp_path / "out"
     assert main(["analyze", str(src), "--out", str(out)]) == 0
 
+    assert (out / "analysis_debug.png").stat().st_size > 10_000
     analysis = AnalysisFile.model_validate_json((out / "analysis.json").read_text())
     assert analysis.song.slug == "song"
     assert analysis.tempo.bpm == pytest.approx(120, abs=0.5)

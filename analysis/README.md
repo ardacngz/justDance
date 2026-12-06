@@ -17,9 +17,10 @@ pip install -r analysis/requirements.txt
 python -m analysis analyze songs/my-song.mp3
 ```
 
-Runs steps 1–4 and writes `output/<song-slug>/analysis.json`, the file Team 2
-uses. Listen to `output/<song-slug>/debug_clicks.wav` to check it. The commands
-below run single steps, for debugging.
+Runs steps 1–5 and writes `output/<song-slug>/analysis.json`, the file Team 2
+uses. To check it, listen to `debug_clicks.wav` and look at
+`analysis_debug.png` in the same folder. The commands below run single steps,
+for debugging.
 
 For Team 2: the format is defined in [schema.py](schema.py) (JSON Schema:
 [analysis.schema.json](analysis.schema.json)), and
@@ -165,6 +166,30 @@ python -m analysis analyze songs/my-song.mp3
   else bumps the major version.
 - `python -m analysis schema --write` regenerates
   [analysis.schema.json](analysis.schema.json); a test fails if it is out of date.
+
+## Step 5: debug outputs
+
+> **Input:** `input.wav` and `analysis.json`
+>
+> **Output:** `output/<song-slug>/debug_clicks.wav` and
+> `output/<song-slug>/analysis_debug.png` (both written by `analyze`)
+
+**`debug_clicks.wav`**: the song with a low click on every beat, a high click on
+every downbeat and an extra-high, longer click at the start of every 8-count.
+If the clicks drift off the music, or the high clicks aren't on the "1", the
+analysis is wrong.
+
+**`analysis_debug.png`**:
+
+- Header: song, BPM, beats, bars, 8-counts, pickup, and all warnings.
+- **Beat gaps** for the whole song: one dot per beat at its gap to the next
+  beat, with the median as a dashed line. Dots far from the line mean extra,
+  missing or shifted beats (▲ = off the scale). On tralala the steady main part
+  and the unreliable outro after 3:10 are obvious at a glance.
+- **Waveform** in 30-second rows (one row for short clips): thin gray lines =
+  beats, thick blue = downbeats, dashed violet = filled-in beats, alternating
+  blue shading = 8-counts (labelled `8c N`, with the beat count if short),
+  orange = pickup, dotted line = grid end.
 
 ## Tests
 
