@@ -1,0 +1,41 @@
+{
+  "song": "song.mp3",
+  "bpm": 118,
+  "moves": [
+    {
+      "start": 0.0,
+      "end": 2.034,
+      "move": "intro_pose"
+    },
+    {
+      "start": 2.034,
+      "end": 4.068,
+      "move": "step_touch"
+    },
+    {
+      "start": 4.068,
+      "end": 6.102,
+      "move": "arm_wave_right"
+    },
+    {
+      "start": 6.102,
+      "end": 8.136,
+      "move": "arm_wave_left"
+    },
+    {
+      "start": 8.136,
+      "end": 10.169,
+      "move": "clap_overhead"
+    },
+    {
+      "start": 10.169,
+      "end": 12.203,
+      "move": "arms_up_jump"
+    },
+    {
+      "start": 12.203,
+      "end": 14.237,
+      "move": "final_pose"
+    }
+  ]
+}

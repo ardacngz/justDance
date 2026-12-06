@@ -1,0 +1,73 @@
+{
+  "song": "song.mp3",
+  "bpm": 118,
+  "duration": 14.237,
+  "beats": [
+    0.0,
+    0.508,
+    1.017,
+    1.525,
+    2.034,
+    2.542,
+    3.051,
+    3.559,
+    4.068,
+    4.576,
+    5.085,
+    5.593,
+    6.102,
+    6.61,
+    7.119,
+    7.627,
+    8.136,
+    8.644,
+    9.153,
+    9.661,
+    10.169,
+    10.678,
+    11.186,
+    11.695,
+    12.203,
+    12.712,
+    13.22,
+    13.729
+  ],
+  "phrases": [
+    {
+      "id": 1,
+      "start": 0.0,
+      "end": 4.068,
+      "beats": 8,
+      "section": "intro",
+      "energy": "low",
+      "audio": "phrases/phrase_01.wav"
+    },
+    {
+      "id": 2,
+      "start": 4.068,
+      "end": 8.136,
+      "beats": 8,
+      "section": "verse",
+      "energy": "medium",
+      "audio": "phrases/phrase_02.wav"
+    },
+    {
+      "id": 3,
+      "start": 8.136,
+      "end": 12.203,
+      "beats": 8,
+      "section": "chorus",
+      "energy": "high",
+      "audio": "phrases/phrase_03.wav"
+    },
+    {
+      "id": 4,
+      "start": 12.203,
+      "end": 14.237,
+      "beats": 4,
+      "section": "verse",
+      "energy": "medium",
+      "audio": "phrases/phrase_04.wav"
+    }
+  ]
+}

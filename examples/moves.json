@@ -1,0 +1,82 @@
+{
+  "poses": ["neutral_stand", "arms_up", "final_pose"],
+  "moves": [
+    {
+      "id": "intro_pose",
+      "name": "Intro Pose",
+      "beats": 4,
+      "energy": "low",
+      "body_parts": ["full_body"],
+      "start_pose": "neutral_stand",
+      "end_pose": "neutral_stand",
+      "mirror": null,
+      "prompt": "dancer stands facing camera, feet shoulder-width apart, nods head to the beat and rolls shoulders loosely, getting ready to dance"
+    },
+    {
+      "id": "step_touch",
+      "name": "Step Touch",
+      "beats": 4,
+      "energy": "medium",
+      "body_parts": ["legs", "arms"],
+      "start_pose": "neutral_stand",
+      "end_pose": "neutral_stand",
+      "mirror": null,
+      "prompt": "dancer steps to the right and taps left foot next to it, then steps to the left and taps right foot, arms swinging loosely at the sides, facing camera"
+    },
+    {
+      "id": "arm_wave_right",
+      "name": "Right Arm Wave",
+      "beats": 4,
+      "energy": "medium",
+      "body_parts": ["arms"],
+      "start_pose": "neutral_stand",
+      "end_pose": "neutral_stand",
+      "mirror": "arm_wave_left",
+      "prompt": "dancer raises right arm to the side and ripples it in a smooth wave from shoulder to fingertips, feet planted, facing camera"
+    },
+    {
+      "id": "arm_wave_left",
+      "name": "Left Arm Wave",
+      "beats": 4,
+      "energy": "medium",
+      "body_parts": ["arms"],
+      "start_pose": "neutral_stand",
+      "end_pose": "neutral_stand",
+      "mirror": "arm_wave_right",
+      "prompt": "dancer raises left arm to the side and ripples it in a smooth wave from shoulder to fingertips, feet planted, facing camera"
+    },
+    {
+      "id": "clap_overhead",
+      "name": "Overhead Clap",
+      "beats": 4,
+      "energy": "high",
+      "body_parts": ["arms", "legs"],
+      "start_pose": "neutral_stand",
+      "end_pose": "arms_up",
+      "mirror": null,
+      "prompt": "dancer bounces on both feet and claps hands high above the head on every beat, finishing with both arms stretched straight up, facing camera"
+    },
+    {
+      "id": "arms_up_jump",
+      "name": "Arms Up Jump",
+      "beats": 4,
+      "energy": "high",
+      "body_parts": ["full_body"],
+      "start_pose": "arms_up",
+      "end_pose": "neutral_stand",
+      "mirror": null,
+      "prompt": "dancer with both arms raised jumps twice in place, then brings arms down to the sides and lands standing, facing camera"
+    },
+    {
+      "id": "final_pose",
+      "name": "Final Pose",
+      "beats": 4,
+      "energy": "medium",
+      "body_parts": ["full_body"],
+      "start_pose": "neutral_stand",
+      "end_pose": "final_pose",
+      "mirror": null,
+      "prompt": "dancer spins once in place and finishes with right arm pointing up diagonally and left hand on hip, holding the pose and smiling at the camera"
+    }
+  ]
+}

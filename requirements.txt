@@ -1,0 +1,5 @@
+librosa
+soundfile
+numpy
+fal-client
+python-dotenv
