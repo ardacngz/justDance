@@ -24,6 +24,7 @@ The routine only uses moves from the dictionary in `moves/moves.json`. Hand-writ
 | Audio analysis | `analysis/` | Arda |
 | Move dictionary | `moves/` | Sude |
 | Manifest generator + validator | `manifest/` | İrem |
+| Character (coach) per song | `character/` | Ahmet |
 | Video generation | `video/` | Tuna |
 | Assembly, integration, lead | `assembly/`, `justdance/` | Ahmet |
 
