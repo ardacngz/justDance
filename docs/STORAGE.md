@@ -43,9 +43,11 @@ runs/
 | Website upload | the MP3 | `<song-id>/source.mp3` |
 | Analysis (Arda) | `source.mp3` | `input.wav`, `beats.json`, `grid.json`, `analysis.json`, debug files |
 | Coach (Ahmet) | `analysis.json`, `input.wav` | `coach.png`, `character.json`, `coach_candidates/`, `coach_status.json` |
-| Routine (İrem) | `analysis.json`, the trim in `render.json`, `moves.json` | `renders/<render-id>/routine.json` |
-| Video (Tuna) | `routine.json`, `coach.png`, `moves.json` | `clips/<id>.mp4`, only for moves not already in `clips/` |
-| Assembly (Ahmet) | `routine.json`, `clips/`, `input.wav` | `renders/<render-id>/just_dance.mp4` |
+| Routine (İrem) | `analysis.json`, `input.wav`, the trim in `render.json`, `moves.json` | `renders/<render-id>/input.wav` + `analysis.json` (the trim only, times from 0), `routine.json` |
+| Video (Tuna) | `routine.json`, the trim's `input.wav`, `coach.png` | `renders/<render-id>/raw_video.mp4`, `video_prompt.txt`, `video_request.json`, `video_response.json` |
+| Assembly (Ahmet) | `raw_video.mp4`, the trim's `input.wav` | `renders/<render-id>/just_dance.mp4` |
+
+The website runs routine → video → assembly (`python -m justdance.routine|video|assembly <render folder>`) one after another when a render is created, and logs each to `renders/<render-id>/<stage>.log`. A failed stage stops the render; pressing Generate again retries from that stage. The video stage reuses `raw_video.mp4` when its inputs have not changed, so a retry does not pay twice.
 
 Analysis runs on the whole song as soon as it is uploaded, because the website's trim handles snap to its 8-count phrases. Everything after analysis works only on the trimmed part.
 

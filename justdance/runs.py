@@ -64,3 +64,21 @@ def render_id(start_beat: int, end_beat: int) -> str:
 def render_dir(song_folder: Path, start_beat: int, end_beat: int) -> Path:
     """The folder for one trim: runs/<song-id>/renders/<render-id>/."""
     return Path(song_folder) / "renders" / render_id(start_beat, end_beat)
+
+
+RENDER_FILE = "render.json"
+
+
+def update_stage(render_folder: Path, stage: str, **entry) -> dict:
+    """Merge entry into render.json stages.<stage> (the website's progress screen reads it)."""
+    import json
+    from datetime import datetime, timezone
+
+    path = Path(render_folder) / RENDER_FILE
+    render = json.loads(path.read_text(encoding="utf-8"))
+    current = render.setdefault("stages", {}).setdefault(stage, {})
+    current.update(entry, updated_at=datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"))
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(render, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+    return current

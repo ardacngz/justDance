@@ -9,7 +9,9 @@ Standard library only. Everything is stored under runs/ (docs/STORAGE.md):
     runs/<song-id>/song.json        name, upload time, analysis status (this server)
     runs/<song-id>/analysis.json    from the analysis stage, started after upload
     runs/<song-id>/renders/<render-id>/render.json   one per trim
-    runs/<song-id>/renders/<render-id>/routine.json  the routine stage, started with the render
+    runs/<song-id>/renders/<render-id>/routine.json  then raw_video.mp4, just_dance.mp4: the render's
+                                                     stages (justdance.routine, .video, .assembly), run
+                                                     one after another when the render is created
 
 API (JSON unless noted):
     GET  /api/songs                               songs, newest first, with their renders
@@ -76,16 +78,22 @@ def write_json(path: Path, data: dict) -> None:
 class Store:
     """The runs/ folder, as the website sees it."""
 
-    def __init__(self, root: Path, analyze_cmd: list[str] | None = None, routine_cmd: list[str] | None = None):
+    def __init__(self, root: Path, analyze_cmd: list[str] | None = None, routine_cmd: list[str] | None = None,
+                 video_cmd: list[str] | None = None, assembly_cmd: list[str] | None = None):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         # The command that analyses a song; the song file's path is appended.
         self.analyze_cmd = analyze_cmd if analyze_cmd is not None else [sys.executable, "-m", "analysis", "analyze"]
-        # The command that writes a render's routine; the render folder's path is appended.
-        self.routine_cmd = routine_cmd if routine_cmd is not None else [sys.executable, "-m", "justdance.routine"]
+        # The commands that run a render's stages, in order; the render folder's path is appended.
+        self.stage_cmds = {
+            "routine": routine_cmd or [sys.executable, "-m", "justdance.routine"],
+            "video": video_cmd or [sys.executable, "-m", "justdance.video"],  # one paid fal call
+            "assembly": assembly_cmd or [sys.executable, "-m", "justdance.assembly"],
+        }
         self.use_default_coach = default_mode_on()
         self._lock = threading.Lock()
-        self._routines: set[str] = set()  # render folders whose routine this server is writing
+        self._pipelines: set[str] = set()  # render folders whose stages this server is running
+        self._retries: set[str] = set()  # ... and that Generate was pressed for meanwhile
 
     # -- songs ---------------------------------------------------------------
 
@@ -251,64 +259,85 @@ class Store:
                 "error": None,
             }
             write_json(path, render)
-        self.retry_routine(rdir)  # Generate on a trim whose routine failed tries again
+        self.retry_pipeline(rdir)  # Generate on a trim whose stage failed tries it again
         return with_video_url(read_json(path) or render, sid)
 
-    def start_routine(self, rdir: Path) -> None:
-        """Write the render's routine in the background, unless it is done, failed or already being written.
+    def start_pipeline(self, rdir: Path) -> None:
+        """Run the render's stages that are not done yet (routine, video, assembly) in the background.
 
-        A routine left "running" by a server that has since stopped is started again."""
-        render = read_json(rdir / RENDER_FILE) or {}
-        status = render.get("stages", {}).get("routine", {}).get("status", "waiting")
-        if status == "failed" or (status == "done" and (rdir / "routine.json").exists()):
+        Stops at a failed stage; pressing Generate again retries it (retry_pipeline).
+        A stage left "running" by a server that has since stopped is started again."""
+        stages = (read_json(rdir / RENDER_FILE) or {}).get("stages", {})
+        if any(stages.get(s, {}).get("status") == "failed" for s in RENDER_STAGES):
+            return
+        if all(stages.get(s, {}).get("status") == "done" for s in RENDER_STAGES):
             return
         with self._lock:
-            if str(rdir) in self._routines:
+            if str(rdir) in self._pipelines:
                 return
-            self._routines.add(str(rdir))
-        threading.Thread(target=self._routine, args=(rdir,), daemon=True).start()
+            self._pipelines.add(str(rdir))
+        threading.Thread(target=self._pipeline, args=(rdir,), daemon=True).start()
 
-    def retry_routine(self, rdir: Path) -> None:
+    def retry_pipeline(self, rdir: Path) -> None:
+        path = rdir / RENDER_FILE
+        with self._lock:
+            if str(rdir) in self._pipelines:
+                self._retries.add(str(rdir))  # a stage may be failing right now: retry when the run ends
+                return
+            render = read_json(path)
+            if render:
+                for stage in RENDER_STAGES:
+                    if render.get("stages", {}).get(stage, {}).get("status") == "failed":
+                        render["stages"][stage] = {"status": "waiting"}
+                write_json(path, render)
+        self.start_pipeline(rdir)
+
+    def _pipeline(self, rdir: Path) -> None:
+        try:
+            for stage in RENDER_STAGES:
+                status = ((read_json(rdir / RENDER_FILE) or {}).get("stages", {}).get(stage) or {}).get("status")
+                if status == "done":
+                    continue
+                if not self._run_stage(rdir, stage):
+                    return
+        finally:
+            with self._lock:
+                self._pipelines.discard(str(rdir))
+                retry = str(rdir) in self._retries
+                self._retries.discard(str(rdir))
+            if retry:
+                self.retry_pipeline(rdir)
+
+    def _run_stage(self, rdir: Path, stage: str) -> bool:
+        """Run one stage's command. The stage marks itself in render.json; this covers a crash."""
+        try:
+            result = subprocess.run([*self.stage_cmds[stage], str(rdir)], capture_output=True, text=True)
+            (rdir / f"{stage}.log").write_text(result.stdout + result.stderr)
+            ok, error = result.returncode == 0, None
+            if not ok:
+                tail = (result.stderr or result.stdout).strip().splitlines()[-1:]
+                error = " / ".join(tail) or f"exit code {result.returncode}"
+        except OSError as e:
+            ok, error = False, str(e)
         path = rdir / RENDER_FILE
         with self._lock:
             render = read_json(path)
-            if render and render.get("stages", {}).get("routine", {}).get("status") == "failed":
-                render["stages"]["routine"] = {"status": "waiting"}
+            entry = (render or {}).get("stages", {}).get(stage, {})
+            if render and (not ok or entry.get("status") != "done"):
+                entry.update(status="failed", error=entry.get("error") or error or f"the {stage} stage stopped",
+                             finished_at=now())
+                render["stages"][stage] = entry
                 write_json(path, render)
-        self.start_routine(rdir)
-
-    def _routine(self, rdir: Path) -> None:
-        try:
-            try:
-                result = subprocess.run([*self.routine_cmd, str(rdir)], capture_output=True, text=True)
-                (rdir / "routine.log").write_text(result.stdout + result.stderr)
-                ok, error = result.returncode == 0, None
-                if not ok:
-                    tail = (result.stderr or result.stdout).strip().splitlines()[-1:]
-                    error = " / ".join(tail) or f"exit code {result.returncode}"
-            except OSError as e:
-                ok, error = False, str(e)
-            path = rdir / RENDER_FILE
-            with self._lock:
-                render = read_json(path)
-                stage = (render or {}).get("stages", {}).get("routine", {})
-                if render and (not ok or stage.get("status") != "done"):
-                    # The stage marks itself; this covers a crash before it could.
-                    stage.update(status="failed", error=stage.get("error") or error or "the routine stage stopped",
-                                 finished_at=now())
-                    render["stages"]["routine"] = stage
-                    write_json(path, render)
-        finally:
-            with self._lock:
-                self._routines.discard(str(rdir))
+                return False
+        return ok
 
     def render(self, sid: str, rid: str) -> dict | None:
         if self.song_dir(sid) is None or not re.match(r"^b\d{4,}-b\d{4,}$", rid):
             return None
         rdir = self.root / sid / "renders" / rid
         render = read_json(rdir / RENDER_FILE)
-        if render and render.get("stages", {}).get("routine", {}).get("status") in ("waiting", "running"):
-            self.start_routine(rdir)  # renders made before the routine stage existed, or by a stopped server
+        if render:
+            self.start_pipeline(rdir)  # renders left waiting by an older or stopped server
             render = read_json(rdir / RENDER_FILE) or render
         return with_video_url(render, sid) if render else None
 

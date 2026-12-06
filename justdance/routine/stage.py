@@ -23,6 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
+from justdance.runs import update_stage
+
 ROOT = Path(__file__).resolve().parents[2]
 MOVES = ROOT / "moves.json"
 MAPPING = ROOT / "assets" / "choreography" / "mapping_rules.json"
@@ -44,12 +46,7 @@ def _write_json(path: Path, data: dict) -> None:
 
 
 def set_stage(render_dir: Path, **entry) -> None:
-    """Update stages.routine in render.json (the website's progress screen reads it)."""
-    path = Path(render_dir) / RENDER_FILE
-    render = json.loads(path.read_text(encoding="utf-8"))
-    stage = render.setdefault("stages", {}).setdefault("routine", {})
-    stage.update(entry, updated_at=now())
-    _write_json(path, render)
+    update_stage(render_dir, "routine", **entry)
 
 
 def cut_wav(src: Path, dest: Path, start_s: float, end_s: float) -> tuple[float, str]:
@@ -168,6 +165,5 @@ def _make_routine(song_dir: Path, render_dir: Path, refine: bool, log, refiner) 
             result.warnings.append(f"Gemini refinement not used; kept the rule-based plan: {exc}")
             log(f"Gemini refinement not used ({exc}); kept the rule-based plan")
     routine = result.model_dump(mode="json")
-    routine["trim"] = trim
     _write_json(render_dir / ROUTINE_FILE, routine)
     return routine

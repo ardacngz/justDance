@@ -554,10 +554,10 @@ function progressSteps(r, song) {
     coachStep(song),
     { name: "Write the routine", doing: "Writing the routine", status: st("routine"), error: stage("routine").error,
       detail: stage("routine").message || `Picking ${plural(moves, "move")} from the dictionary` },
-    { name: "Generate the clips", doing: "Generating the clips", status: st("video"), error: stage("video").error,
-      detail: clipDetail(r, moves), fraction: clipFraction(r, moves) },
+    { name: "Generate the video", doing: "Generating the video", status: st("video"), error: stage("video").error,
+      detail: clipDetail(r) },
     { name: "Assemble the video", doing: "Assembling the video", status: st("assembly"), error: stage("assembly").error,
-      detail: "Joining the clips and adding the song" },
+      detail: stage("assembly").message || "Adding the song to the video" },
   ];
 }
 
@@ -578,12 +578,6 @@ function coachStep(song) {
     return { ...step, status: "done", detail };
   }
   return { ...step, status: "waiting" };
-}
-
-function clipFraction(r, total) {
-  const v = r.stages?.video || {};
-  const of = v.total ?? total;
-  return of ? Math.min(1, (v.done ?? 0) / of) : 0;
 }
 
 function setText(id, text) {
@@ -690,11 +684,13 @@ function drawProgress() {
   }
 }
 
-function clipDetail(r, total) {
+// The video stage makes one video of the whole routine on fal (justdance/video).
+function clipDetail(r) {
   const v = r.stages?.video || {};
-  const done = v.done ?? 0;
-  const cost = v.fal_cost_usd != null ? ` · $${Number(v.fal_cost_usd).toFixed(2)}` : "";
-  return `${done} of ${plural(v.total ?? total, "clip")} made${cost}`;
+  const cost = v.fal_cost_usd != null ? ` · about $${Number(v.fal_cost_usd).toFixed(2)}` : "";
+  if (v.status === "done") return `${v.message || "Video made"}${cost}`;
+  if (v.status === "running" && v.message) return v.message;
+  return "The coach dances the routine (one fal video, a few minutes)";
 }
 
 // ---------- recent runs ----------
