@@ -17,6 +17,14 @@ Every stage saves its files under `runs/<song-id>/`, one folder per song, with o
 
 The routine only uses moves from the dictionary in `moves/moves.json`. Hand-written examples of every shared file are in `examples/`.
 
+## Website
+
+```
+python -m web    # http://localhost:8000
+```
+
+Upload an MP3, trim it with the handles, and start a render. See [web/README.md](web/README.md).
+
 ## Team
 
 | Stage | Folder | Owner |

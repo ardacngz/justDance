@@ -8,6 +8,8 @@ Everything the pipeline and the website make is saved under `runs/` at the repo 
 runs/
   <song-id>/                     one folder per uploaded song
     source.mp3                   the upload, unchanged
+    song.json                    original file name, upload time, analysis status (website)
+    analysis.log                 the analysis command's output (website)
     input.wav                    the whole song, normalized (analysis step 1)
     beats.json                   analysis step 2
     grid.json                    analysis step 3

@@ -1,0 +1,142 @@
+"""The local website's server (web/server.py), with a fake analysis step."""
+
+import json
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+from web.server import Store, make_server
+
+EXAMPLE_ANALYSIS = Path(__file__).parent.parent / "analysis" / "examples" / "analysis.example.json"
+# Stands in for `python -m analysis analyze <song> --out <folder>`: copies the example analysis.json.
+FAKE_ANALYZE = [sys.executable, "-c",
+                f"import shutil, sys; shutil.copy({str(EXAMPLE_ANALYSIS)!r}, sys.argv[-1] + '/analysis.json')"]
+
+
+@pytest.fixture
+def site(tmp_path):
+    store = Store(tmp_path / "runs", analyze_cmd=FAKE_ANALYZE)
+    server = make_server("127.0.0.1", 0, store)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_address[1]}", tmp_path / "runs"
+    server.shutdown()
+    server.server_close()
+
+
+def call(url, method="GET", data=None, headers=None):
+    req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
+    try:
+        with urllib.request.urlopen(req) as res:
+            return res.status, res.read(), dict(res.headers)
+    except urllib.error.HTTPError as e:
+        return e.code, e.read(), dict(e.headers)
+
+
+def upload(base, name="TRALALA.mp3", data=b"ID3 fake mp3 bytes"):
+    status, body, _ = call(f"{base}/api/songs?name={name}", "POST", data)
+    return status, json.loads(body)
+
+
+def wait_for_analysis(base, sid):
+    for _ in range(50):
+        _, body, _ = call(f"{base}/api/songs/{sid}")
+        song = json.loads(body)
+        if song["analysis"]["status"] in ("done", "failed"):
+            return song
+        time.sleep(0.1)
+    raise AssertionError("analysis did not finish")
+
+
+def test_upload_saves_the_song_in_runs_and_analyses_it(site):
+    base, runs = site
+    status, song = upload(base)
+    assert status == 201
+    sid = song["song_id"]
+    assert sid.startswith("tralala-")
+    assert (runs / sid / "source.mp3").read_bytes() == b"ID3 fake mp3 bytes"
+
+    song = wait_for_analysis(base, sid)
+    assert song["analysis"]["status"] == "done"
+    assert song["analysis_summary"]["bpm"] == pytest.approx(118.124)
+    assert len(song["analysis_summary"]["counts8"]) == 6
+
+    _, body, _ = call(f"{base}/api/songs")
+    assert [s["song_id"] for s in json.loads(body)] == [sid]
+
+
+def test_same_file_same_folder(site):
+    base, runs = site
+    _, a = upload(base)
+    _, b = upload(base)
+    _, c = upload(base, data=b"other bytes")
+    assert a["song_id"] == b["song_id"] != c["song_id"]
+    assert len([d for d in runs.iterdir() if not d.name.startswith(".")]) == 2
+
+
+def test_only_mp3_is_accepted(site):
+    base, _ = site
+    status, body = upload(base, name="song.wav")
+    assert status == 400
+
+
+def test_render_creates_render_json(site):
+    base, runs = site
+    _, song = upload(base)
+    sid = song["song_id"]
+    wait_for_analysis(base, sid)
+
+    body = json.dumps({"start_beat": 1, "end_beat": 17}).encode()
+    status, raw, _ = call(f"{base}/api/songs/{sid}/renders", "POST", body, {"Content-Type": "application/json"})
+    assert status == 201
+    render = json.loads(raw)
+    assert render["render_id"] == "b0001-b0017"
+    assert render["stages"]["video"]["status"] == "waiting"
+    saved = json.loads((runs / sid / "renders" / "b0001-b0017" / "render.json").read_text())
+    assert saved["trim"]["start_s"] == pytest.approx(1.012)
+
+    status, raw, _ = call(f"{base}/api/songs/{sid}/renders/b0001-b0017")
+    assert status == 200 and json.loads(raw)["render_id"] == "b0001-b0017"
+
+    bad = json.dumps({"start_beat": 10, "end_beat": 5}).encode()
+    status, _, _ = call(f"{base}/api/songs/{sid}/renders", "POST", bad)
+    assert status == 400
+
+
+def test_render_waits_for_the_analysis(tmp_path):
+    store = Store(tmp_path / "runs", analyze_cmd=[sys.executable, "-c", "import sys; sys.exit(1)"])
+    song = store.add_song("song.mp3", b"bytes")
+    for _ in range(50):
+        if store.song(song["song_id"])["analysis"]["status"] == "failed":
+            break
+        time.sleep(0.1)
+    with pytest.raises(ValueError):
+        store.add_render(song["song_id"], 0, 8)
+
+
+def test_files_are_served_with_ranges_and_stay_inside_the_song_folder(site):
+    base, _ = site
+    _, song = upload(base, data=b"0123456789")
+    sid = song["song_id"]
+
+    status, body, headers = call(f"{base}/files/{sid}/source.mp3", headers={"Range": "bytes=2-5"})
+    assert status == 206 and body == b"2345"
+    assert headers["Content-Range"] == "bytes 2-5/10"
+
+    status, _, _ = call(f"{base}/files/{sid}/..%2F..%2Fetc%2Fpasswd")
+    assert status == 404
+    status, _, _ = call(f"{base}/files/..%2Fsecret/source.mp3")
+    assert status == 404
+
+
+def test_the_page_is_served(site):
+    base, _ = site
+    status, body, headers = call(f"{base}/")
+    assert status == 200 and b"Dance Video Generator" in body
+    assert call(f"{base}/app.js")[0] == 200
+    assert call(f"{base}/../server.py")[0] == 404
