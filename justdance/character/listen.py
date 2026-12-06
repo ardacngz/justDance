@@ -63,12 +63,15 @@ def listen_and_design(
     config: ListenConfig,
     audio_uri: str,
     profile: MusicProfile,
+    max_attempts: int = 2,
 ) -> CharacterSpec:
     """One call; on an invalid reply, one retry that includes the error. Then give up."""
     prompt = USER_PROMPT.format(facts=profile.as_prompt_facts())
     last_error: SpecError | None = None
 
-    for attempt in range(2):
+    if max_attempts < 1:
+        raise ValueError("max_attempts must be at least 1")
+    for attempt in range(max_attempts):
         if last_error is not None:
             prompt = prompt + "\n" + RETRY_PROMPT.format(error=last_error)
         result = client.run(

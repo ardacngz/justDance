@@ -1,0 +1,27 @@
+{
+  "structural_validation": "passed",
+  "beat_coverage_percent": 100.0,
+  "gap_count_beats": 0,
+  "overlap_count_beats": 0,
+  "max_timestamp_alignment_error_seconds": 0.0,
+  "invalid_transition_count": 0,
+  "movement_frequency": {
+    "93": 2
+  },
+  "movement_diversity_unique_over_total": 0.5,
+  "motif_phrase_counts": {
+    "A": 2
+  },
+  "difficulty_distribution": {
+    "1": 2
+  },
+  "max_estimated_cumulative_spatial_displacement_steps": null,
+  "fallback_usage": [],
+  "warnings": [
+    "Source beat grid contains interpolated beats; their timestamps are used as provided.",
+    "Pose transitions are checked from moves.json. Supporting foot, orientation and spatial drift are not validated because the canonical file does not define those fields.",
+    "moves.json does not define supported BPM ranges; no BPM compatibility filtering is possible."
+  ],
+  "errors": [],
+  "quality_note": "Structural checks only. Canonical library has no support-foot, orientation, or spatial displacement fields; this is not biomechanical validation."
+}
