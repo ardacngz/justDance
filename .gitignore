@@ -7,3 +7,5 @@ clips/
 *.mp4
 songs/*
 !songs/.gitkeep
+runs/
+models/

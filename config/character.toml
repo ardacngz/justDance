@@ -1,0 +1,33 @@
+# Settings for the character (coach) stage. Change models here, not in the code.
+
+[listen]
+# fal endpoint that runs audio-capable LLMs
+endpoint = "openrouter/router/audio"
+# audio model used to hear the song and design the coach
+model = "google/gemini-2.5-flash"
+temperature = 0.9
+max_tokens = 2000
+
+[image]
+# fal text-to-image endpoint (compare 2-3 models in week 1, then set the winner here)
+endpoint = "fal-ai/flux/dev"
+# agree with Tuna: the video model's first-frame shape
+image_size = "landscape_16_9"
+output_format = "png"
+# images generated per round; lower to 1 if most single images pass the checks
+num_candidates = 3
+# rounds before giving up and keeping the best-scoring image
+max_rounds = 2
+
+[framing]
+# start pose of every routine, from Sude's dictionary
+pose = "neutral_stand"
+
+[checks]
+# pose model for mediapipe; downloaded on first run if missing
+pose_model_path = "models/pose_landmarker_lite.task"
+pose_model_url = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task"
+# landmark visibility needed for head and ankles to count as "in frame"
+min_visibility = 0.5
+# max share of edge pixels in the background for it to count as plain
+max_background_edges = 0.06
