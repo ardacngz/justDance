@@ -8,6 +8,7 @@ requests
 librosa>=0.10,<1.0
 soundfile
 scipy>=1.13,<1.16
+beat-this==1.1.0  # beat tracker (analysis step 2); pulls in torch, CPU is enough
 
 # Character generation and validation
 mediapipe
