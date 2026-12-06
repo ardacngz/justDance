@@ -2,14 +2,14 @@
 
 One original coach per song, designed from the song itself. Plan: [PLAN.md](PLAN.md).
 
-**Reads** `runs/<song_slug>/analysis.json` and `input.wav` (from the analysis stage)
-**Writes** `runs/<song_slug>/coach.png` and `character.json` (for the video stage), plus every image tried in `coach_candidates/` with its check results in `scores.json`
+**Reads** `runs/<song-id>/analysis.json` and `input.wav` (from the analysis stage)
+**Writes** `runs/<song-id>/coach.png` and `character.json` (for the video stage), plus every image tried in `coach_candidates/` with its check results in `scores.json`
 
 ## Run
 
 ```
-python -m justdance.character songs/my-song.mp3        # uses runs/my-song/
-python -m justdance.character runs/my-song --reroll    # make a new coach
+python -m justdance.character songs/my-song.mp3                # uses runs/my-song-<hash>/
+python -m justdance.character runs/my-song-<hash> --reroll     # make a new coach
 ```
 
 Needs `FAL_KEY` in `.env` and `ffmpeg` installed. A coach is cached per song (by the song's sha256), so running again costs nothing unless you pass `--reroll`.

@@ -17,7 +17,7 @@ pip install -r analysis/requirements.txt
 python -m analysis analyze songs/my-song.mp3
 ```
 
-Runs steps 1–5 and writes `output/<song-slug>/analysis.json`, the file Team 2
+Runs steps 1–5 and writes `runs/<song-id>/analysis.json` (`<song-id>` is the song's slug plus the first 8 characters of the file's sha256, e.g. `my-song-3f9a2c1d`; see [docs/STORAGE.md](../docs/STORAGE.md)), the file Team 2
 uses. To check it, listen to `debug_clicks.wav` and look at
 `analysis_debug.png` in the same folder. The commands below run single steps,
 for debugging.
@@ -33,10 +33,10 @@ Turns any song file into the reference WAV that every later step uses.
 
 > **Input:** a song file (MP3, WAV, or any file with an audio track)
 >
-> **Output:** `output/<song-slug>/input.wav`, 44.1 kHz, stereo, 16-bit PCM
+> **Output:** `runs/<song-id>/input.wav`, 44.1 kHz, stereo, 16-bit PCM
 
 ```bash
-python -m analysis normalize songs/my-song.mp3             # -> output/my-song/input.wav
+python -m analysis normalize songs/my-song.mp3             # -> runs/my-song-<hash>/input.wav
 python -m analysis normalize songs/my-song.mp3 --out DIR   # -> DIR/input.wav
 ```
 
@@ -45,10 +45,10 @@ from the original's by more than 50 ms. Re-running gives a byte-identical file.
 
 ## Step 2: beats, downbeats and tempo
 
-> **Input:** `output/<song-slug>/input.wav` (the command runs step 1 first)
+> **Input:** `runs/<song-id>/input.wav` (the command runs step 1 first)
 >
-> **Output:** `output/<song-slug>/beats.json` (beat times, downbeat times, BPM,
-> meter, warnings) and `output/<song-slug>/debug_clicks.wav`
+> **Output:** `runs/<song-id>/beats.json` (beat times, downbeat times, BPM,
+> meter, warnings) and `runs/<song-id>/debug_clicks.wav`
 
 ```bash
 python -m analysis beats songs/my-song.mp3
@@ -92,7 +92,7 @@ Accuracy:
 > **Input:** `beats.json` from step 2 (reused if it was made from the current
 > `input.wav`; `--force` re-runs the beat tracker), song duration from step 1
 >
-> **Output:** `output/<song-slug>/grid.json` and an updated `debug_clicks.wav`
+> **Output:** `runs/<song-id>/grid.json` and an updated `debug_clicks.wav`
 
 ```bash
 python -m analysis grid songs/my-song.mp3
@@ -134,7 +134,7 @@ In `debug_clicks.wav` an extra-high, longer click now marks the start of each
 
 > **Input:** results of steps 1–3
 >
-> **Output:** `output/<song-slug>/analysis.json`
+> **Output:** `runs/<song-id>/analysis.json`
 
 ```bash
 python -m analysis analyze songs/my-song.mp3
@@ -171,8 +171,8 @@ python -m analysis analyze songs/my-song.mp3
 
 > **Input:** `input.wav` and `analysis.json`
 >
-> **Output:** `output/<song-slug>/debug_clicks.wav` and
-> `output/<song-slug>/analysis_debug.png` (both written by `analyze`)
+> **Output:** `runs/<song-id>/debug_clicks.wav` and
+> `runs/<song-id>/analysis_debug.png` (both written by `analyze`)
 
 **`debug_clicks.wav`**: the song with a low click on every beat, a high click on
 every downbeat and an extra-high, longer click at the start of every 8-count.

@@ -1,11 +1,11 @@
 """Command line for the analysis stage.
 
-    python -m analysis analyze songs/my-song.mp3              # steps 1-4 -> output/my-song/analysis.json
+    python -m analysis analyze songs/my-song.mp3              # steps 1-4 -> runs/my-song-<hash>/analysis.json
     python -m analysis normalize songs/my-song.mp3            # step 1 only -> input.wav
     python -m analysis beats songs/my-song.mp3                # steps 1-2 -> beats.json
     python -m analysis grid songs/my-song.mp3                 # steps 1-3 -> grid.json
     python -m analysis schema                                 # print the analysis.json JSON Schema
-    python -m analysis analyze songs/my-song.mp3 --out DIR    # write to DIR/ instead of output/<slug>/
+    python -m analysis analyze songs/my-song.mp3 --out DIR    # write to DIR/ instead of runs/<song-id>/
 """
 
 from __future__ import annotations
@@ -15,14 +15,15 @@ import json
 import sys
 from pathlib import Path
 
-from analysis.audio import AudioError, normalize_audio, slugify
+from analysis.audio import AudioError, normalize_audio
+from justdance.runs import RUNS_ROOT, song_dir
 
-DEFAULT_OUT_ROOT = Path("output")
+DEFAULT_OUT_ROOT = RUNS_ROOT  # docs/STORAGE.md
 SCHEMA_FILE = Path(__file__).parent / "analysis.schema.json"
 
 
 def _out_dir(args: argparse.Namespace) -> Path:
-    return args.out or DEFAULT_OUT_ROOT / slugify(args.song.name)
+    return args.out or song_dir(args.song, DEFAULT_OUT_ROOT)
 
 
 def _warn(warnings) -> None:
@@ -171,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     def song_command(name: str, help: str, func, tracking: bool = True) -> None:
         p = sub.add_parser(name, help=help)
         p.add_argument("song", type=Path, help="path to the song (mp3, wav, ...)")
-        p.add_argument("--out", type=Path, help="output folder (default: output/<song-slug>/)")
+        p.add_argument("--out", type=Path, help="output folder (default: runs/<song-id>/)")
         if tracking:
             p.add_argument("--checkpoint", default="final0", help="Beat This! checkpoint (default: final0)")
             p.add_argument("--no-snap", action="store_true", help="no onset-based timing correction")

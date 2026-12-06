@@ -77,7 +77,7 @@ The mediapipe pose model downloads to `models/` on first run.
 
 ## Other open items
 
-- Run folder name: the coach stage uses `runs/<song file stem>`; it should use Arda's slug function once it exists.
+- Storage: every stage saves under `runs/<song-id>/` (slug + first 8 hex of the file's sha256), one `renders/<render-id>/` per trim. Helpers in `justdance/runs.py`, layout in `docs/STORAGE.md`. Analysis and coach use it; routine, video and assembly should too.
 - Image size: `landscape_16_9` by default; Sude's defaults mention 768p video. Confirm with Tuna.
 - `examples/` and `moves/moves.json` are the old starter formats; replace them once Arda's and Sude's formats settle.
 - `justdance/__main__.py` is a stub; the full `python -m justdance song.mp3` pipeline is not wired up.
