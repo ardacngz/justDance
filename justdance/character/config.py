@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import tomllib
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -46,7 +47,14 @@ class ChecksConfig(BaseModel):
     max_background_edges: float = 0.06
 
 
+class CoachConfig(BaseModel):
+    # "default": copy the fixed coach in assets/coach/ (no fal calls).
+    # "design": listen to each song and design a new coach for it.
+    mode: Literal["default", "design"] = "default"
+
+
 class CharacterConfig(BaseModel):
+    coach: CoachConfig = CoachConfig()
     listen: ListenConfig = ListenConfig()
     image: ImageConfig = ImageConfig()
     framing: FramingConfig = FramingConfig()

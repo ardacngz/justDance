@@ -37,6 +37,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+from justdance.character.default import default_mode_on, has_coach, use_default_coach
 from justdance.runs import RUNS_ROOT, SOURCE_NAME, render_dir, render_id, song_id
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -79,6 +80,7 @@ class Store:
         self.root.mkdir(parents=True, exist_ok=True)
         # The command that analyses a song; the song file's path is appended.
         self.analyze_cmd = analyze_cmd if analyze_cmd is not None else [sys.executable, "-m", "analysis", "analyze"]
+        self.use_default_coach = default_mode_on()
         self._lock = threading.Lock()
 
     # -- songs ---------------------------------------------------------------
@@ -131,6 +133,7 @@ class Store:
             return
         (folder / "analysis.log").write_text(result.stdout + result.stderr)
         if result.returncode == 0 and (folder / ANALYSIS_FILE).exists():
+            self.ensure_coach(sid)
             self._set_analysis(sid, "done", None)
         else:
             tail = (result.stderr or result.stdout).strip().splitlines()[-3:]
@@ -169,6 +172,18 @@ class Store:
                 "renders": self.renders(d.name),
             })
         return out
+
+    def ensure_coach(self, sid: str) -> None:
+        """Give the song the default coach if it has none (while coach.mode is "default").
+
+        Per-song coach design is switched off for now; see justdance/character/default.py.
+        """
+        folder = self.root / sid
+        if self.use_default_coach and not has_coach(folder):
+            try:
+                use_default_coach(folder)
+            except OSError as e:
+                sys.stderr.write(f"could not copy the default coach into {folder}: {e}\n")
 
     def delete_song(self, sid: str) -> None:
         """Delete runs/<song-id>/: the upload, its analysis, coach, clips and every render.
@@ -216,6 +231,7 @@ class Store:
         end_time = beats[end_beat] if end_beat < len(beats) else analysis["tempo"]["grid_end_time"]
         if end_time - beats[start_beat] > MAX_TRIM_S + 0.05:
             raise ValueError(f"the trim is {end_time - beats[start_beat]:.1f} s; the maximum is {MAX_TRIM_S:.0f} s")
+        self.ensure_coach(sid)
         rdir = render_dir(folder, start_beat, end_beat)
         rdir.mkdir(parents=True, exist_ok=True)
         path = rdir / RENDER_FILE

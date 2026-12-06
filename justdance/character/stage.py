@@ -19,6 +19,7 @@ from justdance.schemas.character import CharacterFile, ImageInfo, Provenance, So
 from .analysis_view import load_analysis
 from .checks import Assessment, PoseDetector, assess_image
 from .config import CharacterConfig
+from .default import use_default_coach
 from .excerpt import pick_excerpt
 from .fal import FalClient, audio_data_uri
 from .generate import Candidate, generate_candidates
@@ -56,7 +57,11 @@ def run_character_stage(
     log: Log = print,
     audio_uri: str | None = None,
     listen_attempts: int = 2,
+    design: bool | None = None,
 ) -> CharacterFile:
+    """Give the song its coach. With `coach.mode = "default"` (and `design` not True) this
+    copies the fixed default coach; otherwise it designs a new one with fal.
+    `client` and `detector` are only used when designing, so they may be None otherwise."""
     analysis_path = run_dir / ANALYSIS_FILE
     audio_path = run_dir / AUDIO_FILE
     for path in (analysis_path, audio_path):
@@ -64,6 +69,17 @@ def run_character_stage(
             raise FileNotFoundError(f"{path} is missing. Run the analysis stage first.")
 
     analysis = load_analysis(analysis_path)
+
+    if not (design if design is not None else config.coach.mode == "design"):
+        if not reroll and (run_dir / COACH_FILE).exists() and (run_dir / CHARACTER_FILE).exists():
+            try:
+                existing = CharacterFile.model_validate_json((run_dir / CHARACTER_FILE).read_text(encoding="utf-8"))
+                log(f"Using the existing coach for {analysis.song.slug} (pass --reroll for the default one).")
+                return existing
+            except ValueError:
+                pass
+        log("Using the default coach (assets/coach/); no design, no fal calls.")
+        return CharacterFile.model_validate(use_default_coach(run_dir))
 
     if not reroll:
         cached = _cached(run_dir, analysis.song.sha256)

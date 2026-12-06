@@ -113,7 +113,7 @@ def test_stage_sends_only_the_excerpt_and_says_so(tmp_path):
     write_song(run_dir / "input.wav", loud_from=16.0, loud_to=44.0, seconds=65.0)
     fal, logs = FakeFal(), []
 
-    run_character_stage(run_dir, fal, FakeDetector(), CharacterConfig(), log=logs.append)
+    run_character_stage(run_dir, fal, FakeDetector(), CharacterConfig(), design=True, log=logs.append)
 
     audio_call = next(args for _, args in fal.calls if "audio_url" in args)
     assert "excerpt (16-44 s of 65 s)" in audio_call["prompt"]
@@ -132,7 +132,7 @@ def test_default_config_makes_one_image_per_round_and_stops_at_the_first_pass(tm
     (run_dir / "input.wav").write_bytes(b"unused")
     fal = FakeFal(busy_images={0})  # first image fails the background check, second passes
 
-    result = run_character_stage(run_dir, fal, FakeDetector(), CharacterConfig(), log=lambda _: None,
+    result = run_character_stage(run_dir, fal, FakeDetector(), CharacterConfig(), design=True, log=lambda _: None,
                                  audio_uri="data:audio/mpeg;base64,AAA")
 
     image_calls = [args for endpoint, args in fal.calls if "num_images" in args]
@@ -152,7 +152,7 @@ def test_optional_image_settings_are_sent_only_when_set(tmp_path):
         config = CharacterConfig()
         config.image.num_inference_steps, config.image.acceleration = steps, accel
         fal = FakeFal()
-        run_character_stage(run_dir, fal, FakeDetector(), config, log=lambda _: None, reroll=True,
+        run_character_stage(run_dir, fal, FakeDetector(), config, design=True, log=lambda _: None, reroll=True,
                             audio_uri="data:audio/mpeg;base64,AAA")
         args = next(a for _, a in fal.calls if "num_images" in a)
         assert args.get("num_inference_steps") == steps and args.get("acceleration") == accel
@@ -164,7 +164,7 @@ def test_each_step_logs_its_time(tmp_path):
     shutil.copy(FIXTURES / "analysis_stage1.json", run_dir / "analysis.json")
     (run_dir / "input.wav").write_bytes(b"unused")
     logs = []
-    run_character_stage(run_dir, FakeFal(), FakeDetector(), CharacterConfig(), log=logs.append,
+    run_character_stage(run_dir, FakeFal(), FakeDetector(), CharacterConfig(), design=True, log=logs.append,
                         audio_uri="data:audio/mpeg;base64,AAA")
     assert any(line.startswith("Heard:") and line.endswith(" s)") for line in logs)
     assert any("passed the checks (" in line for line in logs)

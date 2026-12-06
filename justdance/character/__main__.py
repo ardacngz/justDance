@@ -27,6 +27,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--runs-root", type=Path, default=RUNS_ROOT, help="where song folders live (default: runs)")
     parser.add_argument("--config", type=Path, default=None, help="config file (default: config/character.toml)")
     parser.add_argument("--reroll", action="store_true", help="make a new coach even if one exists")
+    parser.add_argument("--design", action="store_true",
+                        help="design a new coach for this song with fal, even if the config says mode = \"default\"")
     args = parser.parse_args(argv)
 
     # Keep --help and missing-input checks usable before optional image/pose
@@ -48,13 +50,15 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     config = load_config(args.config)
+    designing = args.design or config.coach.mode == "design"
     try:
         run_character_stage(
             run_dir,
-            client=FalHttpClient(),
-            detector=MediapipePoseDetector(config.checks),
+            client=FalHttpClient() if designing else None,
+            detector=MediapipePoseDetector(config.checks) if designing else None,
             config=config,
             reroll=args.reroll,
+            design=designing,
         )
     except (FileNotFoundError, FalError, SpecError) as e:
         print(f"Error: {e}", file=sys.stderr)

@@ -219,3 +219,26 @@ def test_song_reports_the_coach_status_and_delete_waits_for_it(site):
     write_status(30)  # a run that stopped writing long ago is not blocking
     status, _, _ = call(f"{base}/api/songs/{sid}", "DELETE")
     assert status == 200
+
+
+def test_songs_get_the_default_coach_after_the_analysis(site):
+    base, runs = site
+    _, song = upload(base)
+    sid = song["song_id"]
+    wait_for_analysis(base, sid)
+    _, raw, _ = call(f"{base}/api/songs/{sid}")
+    song = json.loads(raw)
+    assert song["coach_url"] == f"/files/{sid}/coach.png"
+    assert song["coach_status"]["message"] == "Using the default coach"
+    assert (runs / sid / "character.json").exists()
+
+
+def test_no_default_coach_in_design_mode(tmp_path):
+    store = Store(tmp_path / "runs", analyze_cmd=FAKE_ANALYZE)
+    store.use_default_coach = False
+    song = store.add_song("song.mp3", b"bytes")
+    for _ in range(50):
+        if store.song(song["song_id"])["analysis"]["status"] == "done":
+            break
+        time.sleep(0.1)
+    assert store.song(song["song_id"])["coach_url"] is None

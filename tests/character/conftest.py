@@ -107,6 +107,7 @@ def config() -> CharacterConfig:
 
     The shipped default is 1 image per round (see test_faster.py)."""
     c = CharacterConfig()
+    c.coach.mode = "design"  # these tests are about designing; default mode has its own tests
     c.image.num_candidates, c.image.max_rounds = 3, 2
     return c
 

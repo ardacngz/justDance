@@ -1,5 +1,11 @@
 # Settings for the character (coach) stage. Change models here, not in the code.
 
+[coach]
+# "default": every song uses the fixed coach in assets/coach/ (no fal calls, no cost).
+# "design":  listen to each song and design a new coach for it (the settings below).
+# `python -m justdance.character <song> --design` designs one even when this is "default".
+mode = "default"
+
 [listen]
 # fal endpoint that runs audio-capable LLMs
 endpoint = "openrouter/router/audio"

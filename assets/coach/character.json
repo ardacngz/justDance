@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "song": {
+    "slug": "",
+    "sha256": ""
+  },
+  "heard": {
+    "genre": "not listened to (default coach)",
+    "era": "n/a",
+    "mood": [
+      "n/a"
+    ],
+    "lead_instruments": [
+      "n/a"
+    ],
+    "vocals": "n/a",
+    "cultural_style": null
+  },
+  "character": {
+    "summary": "A friendly, energetic dance coach in simple studio sportswear",
+    "outfit": "a plain fitted white t-shirt with no logo or print, black high-waisted jogger pants, plain white sneakers",
+    "palette": [
+      "#FFFFFF",
+      "#1F1F1F",
+      "#E8E8E8"
+    ],
+    "hair": "dark hair pulled straight back into a centred high bun, no side part",
+    "accessories": "",
+    "attitude": "warm and encouraging, a relaxed smile",
+    "why": "default coach used for every song until per-song coaches are turned back on"
+  },
+  "image": {
+    "file": "coach.png",
+    "prompt": "An original dance coach character: A friendly, energetic dance coach in simple studio sportswear. Outfit: a plain fitted white t-shirt with no logo or print, black high-waisted jogger pants, plain white sneakers. Hair: dark hair pulled straight back into a centred high bun, no side part. Accessories: none. Colour palette: #FFFFFF, #1F1F1F, #E8E8E8. Attitude: warm and encouraging, a relaxed smile. Full-body shot of one person from head to feet, the whole body inside the frame with space above the head and below the feet, facing the camera, standing upright with feet shoulder-width apart and arms relaxed at the sides. Plain light-grey studio background, even soft studio lighting, sharp focus, photorealistic, no text, no other people. She is a young woman. The look is perfectly left-right symmetric: no logo, no print, no jewellery, no one-sided accessory, hair centred.",
+    "model": "fal-ai/flux/dev",
+    "seed": null,
+    "checks": {
+      "one_person": true,
+      "full_body": true,
+      "upright": true,
+      "plain_background": true
+    }
+  },
+  "appearance_prompt": "the dancer wears a plain fitted white t-shirt with no logo or print, black high-waisted jogger pants, plain white sneakers; hair: dark hair pulled straight back into a centred high bun, no side part",
+  "warnings": [
+    "default coach: the same coach is used for every song; the song was not listened to"
+  ],
+  "provenance": {
+    "audio_model": "none (default coach)",
+    "analysis_schema": ""
+  }
+}

@@ -2,6 +2,8 @@
 
 One original coach per song, designed from the song itself. Plan: [PLAN.md](PLAN.md).
 
+**For now every song uses the default coach** (`[coach] mode = "default"` in `config/character.toml`): `assets/coach/coach.png` and `character.json` are copied into the song's folder in under a second, with no fal calls. The website does this as soon as the analysis finishes. To design a coach per song again, set `mode = "design"`, or pass `--design` on the command line. An existing coach in the song's folder is kept unless you pass `--reroll`.
+
 **Reads** `runs/<song-id>/analysis.json` and `input.wav` (from the analysis stage)
 **Writes** `runs/<song-id>/coach.png` and `character.json` (for the video stage), plus every image tried in `coach_candidates/` with its check results in `scores.json`. While it works it keeps `coach_status.json` up to date (step, message, progress 0–1, image round, candidates checked and passed, error), which the website shows under "Design the coach"; format in `justdance/character/status.py`
 

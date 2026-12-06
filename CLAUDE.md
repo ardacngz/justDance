@@ -47,7 +47,9 @@ The user of this repo is usually **Ahmet**, the team lead. He prefers short, dir
 
 ## Coach stage (PR #3, branch `character-impl`)
 
-`python -m justdance.character <song file | runs/<slug>> [--reroll]`
+`python -m justdance.character <song file | runs/<slug>> [--reroll] [--design]`
+
+**Default coach (current setting):** `config/character.toml` `[coach] mode = "default"` copies the fixed, symmetric coach from `assets/coach/` into every song's folder (no fal calls; `justdance/character/default.py`). The website does it right after the analysis. The design steps below run only with `mode = "design"` or `--design`.
 
 Reads `runs/<slug>/analysis.json` + `input.wav`, writes `runs/<slug>/coach.png`, `character.json`, `coach_candidates/` (+ `scores.json`).
 
