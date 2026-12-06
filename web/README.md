@@ -20,6 +20,8 @@ The routine, video and assembly stages are not connected yet: Generate creates t
 
 "Exclude body parts" and "Seated moves only" are shown but switched off until the routine stage supports them.
 
+5. **Delete** an old song with the bin icon next to it under "Recent runs" (shown on hover). The row asks to confirm, then the whole `runs/<song-id>/` folder is removed: the upload, analysis, coach, clips and every render. The server refuses while the song's analysis or one of its videos is still running.
+
 ## Files
 
 | File | What |

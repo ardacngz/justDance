@@ -85,7 +85,23 @@ button { font-family: inherit; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
 .check input { width: 16px; height: 16px; margin: 0; accent-color: #9C86E8; }
 
-.recent { display: flex; flex-direction: column; gap: 4px; }
+.recent { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
+.run-row { position: relative; display: flex; align-items: center; border-radius: 12px; }
+.run-row .run { padding-right: 40px; }
+.run-delete { position: absolute; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.run-row:hover .run-delete, .run-delete:focus-visible { opacity: 1; }
+.run-delete:hover { background: #FBE0E0; color: #9B2C2C; }
+@media (hover: none) { .run-delete { opacity: 1; } }
+.run-row.confirm { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; background: #FFF4F4; border: 1px solid #F3D0D0; }
+.confirm-text { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.confirm-text .strong { overflow-wrap: anywhere; }
+.confirm-text .meta { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.confirm-actions { display: flex; gap: 8px; }
+.btn-danger { height: 32px; padding: 0 14px; border-radius: 8px; border: 0; background: #C94A4A; color: #FFFFFF; font-size: 13px; font-weight: 700; cursor: pointer; }
+.btn-danger:hover { background: #B23C3C; }
+.btn-danger:disabled { opacity: .7; cursor: default; }
+.confirm-error { font-size: 12px; color: #9B2C2C; }
+.confirm-error:empty { display: none; }
 .run { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; width: 100%; }
 .run:hover, .run.current { background: var(--lilac-soft); }
 .run .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--bar); }

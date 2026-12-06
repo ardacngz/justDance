@@ -77,4 +77,4 @@ The website's progress screen and "Recent runs" list read this file. Each stage 
 - **Coach** maps a song file to the same `runs/<song-id>/` folder.
 - **Routine, video and assembly** should take the song folder (and the render folder, where it applies) from these helpers when they are written.
 
-Deleting a run means deleting its `renders/<render-id>/` folder. Deleting a song means deleting `runs/<song-id>/`.
+Deleting a run means deleting its `renders/<render-id>/` folder. Deleting a song means deleting `runs/<song-id>/`. The website does this with the bin icon in "Recent runs" (`DELETE /api/songs/<song-id>`).
