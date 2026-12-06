@@ -17,10 +17,16 @@ EXAMPLE_ANALYSIS = Path(__file__).parent.parent / "analysis" / "examples" / "ana
 FAKE_ANALYZE = [sys.executable, "-c",
                 f"import shutil, sys; shutil.copy({str(EXAMPLE_ANALYSIS)!r}, sys.argv[-1] + '/analysis.json')"]
 
+# Stands in for `python -m justdance.routine <render folder>`: marks the routine done.
+FAKE_ROUTINE = [sys.executable, "-c", (
+    "import json, sys, pathlib; d = pathlib.Path(sys.argv[-1]); r = json.loads((d / 'render.json').read_text()); "
+    "r['stages']['routine'] = {'status': 'done', 'message': '2 moves'}; "
+    "(d / 'routine.json').write_text('{}'); (d / 'render.json').write_text(json.dumps(r))")]
+
 
 @pytest.fixture
 def site(tmp_path):
-    store = Store(tmp_path / "runs", analyze_cmd=FAKE_ANALYZE)
+    store = Store(tmp_path / "runs", analyze_cmd=FAKE_ANALYZE, routine_cmd=FAKE_ROUTINE)
     server = make_server("127.0.0.1", 0, store)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -234,7 +240,7 @@ def test_songs_get_the_default_coach_after_the_analysis(site):
 
 
 def test_no_default_coach_in_design_mode(tmp_path):
-    store = Store(tmp_path / "runs", analyze_cmd=FAKE_ANALYZE)
+    store = Store(tmp_path / "runs", analyze_cmd=FAKE_ANALYZE, routine_cmd=FAKE_ROUTINE)
     store.use_default_coach = False
     song = store.add_song("song.mp3", b"bytes")
     for _ in range(50):
@@ -242,3 +248,49 @@ def test_no_default_coach_in_design_mode(tmp_path):
             break
         time.sleep(0.1)
     assert store.song(song["song_id"])["coach_url"] is None
+
+
+def wait_for_routine(base, sid, rid):
+    for _ in range(100):
+        render = json.loads(call(f"{base}/api/songs/{sid}/renders/{rid}")[1])
+        if render["stages"]["routine"]["status"] in ("done", "failed"):
+            return render
+        time.sleep(0.05)
+    raise AssertionError("the routine never finished")
+
+
+def test_render_starts_the_routine(site):
+    base, runs = site
+    _, song = upload(base)
+    sid = song["song_id"]
+    wait_for_analysis(base, sid)
+    body = json.dumps({"start_beat": 1, "end_beat": 17}).encode()
+    call(f"{base}/api/songs/{sid}/renders", "POST", body, {"Content-Type": "application/json"})
+
+    render = wait_for_routine(base, sid, "b0001-b0017")
+    assert render["stages"]["routine"] == {"status": "done", "message": "2 moves"}
+    assert (runs / sid / "renders" / "b0001-b0017" / "routine.json").exists()
+
+
+def test_a_crashed_routine_is_failed_and_generate_retries_it(tmp_path):
+    crash = [sys.executable, "-c", "import sys; print('no moves.json', file=sys.stderr); sys.exit(1)"]
+    store = Store(tmp_path / "runs", analyze_cmd=FAKE_ANALYZE, routine_cmd=crash)
+    server = make_server("127.0.0.1", 0, store)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        _, song = upload(base)
+        sid = song["song_id"]
+        wait_for_analysis(base, sid)
+        body = json.dumps({"start_beat": 1, "end_beat": 17}).encode()
+        call(f"{base}/api/songs/{sid}/renders", "POST", body, {"Content-Type": "application/json"})
+        render = wait_for_routine(base, sid, "b0001-b0017")
+        assert render["stages"]["routine"]["status"] == "failed"
+        assert render["stages"]["routine"]["error"] == "no moves.json"
+
+        store.routine_cmd = FAKE_ROUTINE
+        call(f"{base}/api/songs/{sid}/renders", "POST", body, {"Content-Type": "application/json"})
+        assert wait_for_routine(base, sid, "b0001-b0017")["stages"]["routine"]["status"] == "done"
+    finally:
+        server.shutdown()
+        server.server_close()

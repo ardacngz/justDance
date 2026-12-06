@@ -9,6 +9,7 @@ Standard library only. Everything is stored under runs/ (docs/STORAGE.md):
     runs/<song-id>/song.json        name, upload time, analysis status (this server)
     runs/<song-id>/analysis.json    from the analysis stage, started after upload
     runs/<song-id>/renders/<render-id>/render.json   one per trim
+    runs/<song-id>/renders/<render-id>/routine.json  the routine stage, started with the render
 
 API (JSON unless noted):
     GET  /api/songs                               songs, newest first, with their renders
@@ -75,13 +76,16 @@ def write_json(path: Path, data: dict) -> None:
 class Store:
     """The runs/ folder, as the website sees it."""
 
-    def __init__(self, root: Path, analyze_cmd: list[str] | None = None):
+    def __init__(self, root: Path, analyze_cmd: list[str] | None = None, routine_cmd: list[str] | None = None):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         # The command that analyses a song; the song file's path is appended.
         self.analyze_cmd = analyze_cmd if analyze_cmd is not None else [sys.executable, "-m", "analysis", "analyze"]
+        # The command that writes a render's routine; the render folder's path is appended.
+        self.routine_cmd = routine_cmd if routine_cmd is not None else [sys.executable, "-m", "justdance.routine"]
         self.use_default_coach = default_mode_on()
         self._lock = threading.Lock()
+        self._routines: set[str] = set()  # render folders whose routine this server is writing
 
     # -- songs ---------------------------------------------------------------
 
@@ -247,12 +251,65 @@ class Store:
                 "error": None,
             }
             write_json(path, render)
-        return with_video_url(render, sid)
+        self.retry_routine(rdir)  # Generate on a trim whose routine failed tries again
+        return with_video_url(read_json(path) or render, sid)
+
+    def start_routine(self, rdir: Path) -> None:
+        """Write the render's routine in the background, unless it is done, failed or already being written.
+
+        A routine left "running" by a server that has since stopped is started again."""
+        render = read_json(rdir / RENDER_FILE) or {}
+        status = render.get("stages", {}).get("routine", {}).get("status", "waiting")
+        if status == "failed" or (status == "done" and (rdir / "routine.json").exists()):
+            return
+        with self._lock:
+            if str(rdir) in self._routines:
+                return
+            self._routines.add(str(rdir))
+        threading.Thread(target=self._routine, args=(rdir,), daemon=True).start()
+
+    def retry_routine(self, rdir: Path) -> None:
+        path = rdir / RENDER_FILE
+        with self._lock:
+            render = read_json(path)
+            if render and render.get("stages", {}).get("routine", {}).get("status") == "failed":
+                render["stages"]["routine"] = {"status": "waiting"}
+                write_json(path, render)
+        self.start_routine(rdir)
+
+    def _routine(self, rdir: Path) -> None:
+        try:
+            try:
+                result = subprocess.run([*self.routine_cmd, str(rdir)], capture_output=True, text=True)
+                (rdir / "routine.log").write_text(result.stdout + result.stderr)
+                ok, error = result.returncode == 0, None
+                if not ok:
+                    tail = (result.stderr or result.stdout).strip().splitlines()[-1:]
+                    error = " / ".join(tail) or f"exit code {result.returncode}"
+            except OSError as e:
+                ok, error = False, str(e)
+            path = rdir / RENDER_FILE
+            with self._lock:
+                render = read_json(path)
+                stage = (render or {}).get("stages", {}).get("routine", {})
+                if render and (not ok or stage.get("status") != "done"):
+                    # The stage marks itself; this covers a crash before it could.
+                    stage.update(status="failed", error=stage.get("error") or error or "the routine stage stopped",
+                                 finished_at=now())
+                    render["stages"]["routine"] = stage
+                    write_json(path, render)
+        finally:
+            with self._lock:
+                self._routines.discard(str(rdir))
 
     def render(self, sid: str, rid: str) -> dict | None:
         if self.song_dir(sid) is None or not re.match(r"^b\d{4,}-b\d{4,}$", rid):
             return None
-        render = read_json(self.root / sid / "renders" / rid / RENDER_FILE)
+        rdir = self.root / sid / "renders" / rid
+        render = read_json(rdir / RENDER_FILE)
+        if render and render.get("stages", {}).get("routine", {}).get("status") in ("waiting", "running"):
+            self.start_routine(rdir)  # renders made before the routine stage existed, or by a stopped server
+            render = read_json(rdir / RENDER_FILE) or render
         return with_video_url(render, sid) if render else None
 
     # -- files ---------------------------------------------------------------

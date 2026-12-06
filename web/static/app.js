@@ -553,7 +553,7 @@ function progressSteps(r, song) {
       detail: `${Math.round(state.analysis.bpm)} BPM · ${n} beats · ${plural(moves, "move")}` },
     coachStep(song),
     { name: "Write the routine", doing: "Writing the routine", status: st("routine"), error: stage("routine").error,
-      detail: `Picking ${plural(moves, "move")} from the dictionary` },
+      detail: stage("routine").message || `Picking ${plural(moves, "move")} from the dictionary` },
     { name: "Generate the clips", doing: "Generating the clips", status: st("video"), error: stage("video").error,
       detail: clipDetail(r, moves), fraction: clipFraction(r, moves) },
     { name: "Assemble the video", doing: "Assembling the video", status: st("assembly"), error: stage("assembly").error,
