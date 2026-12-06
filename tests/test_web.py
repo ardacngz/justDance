@@ -364,8 +364,14 @@ def test_a_failed_stage_stops_the_render_and_generate_retries_it(tmp_path):
 
         store.stage_cmds["video"] = FAKE_STAGES["video_cmd"]
         call(f"{base}/api/songs/{sid}/renders", "POST", body, {"Content-Type": "application/json"})
-        render = wait_for_render(base, sid, "b0001-b0017")
-        assert [render["stages"][s]["status"] for s in ("routine", "video", "assembly")] == ["done"] * 3
+        # the retry may wait for the failed run to wind down, so poll until everything is done
+        done = lambda: [json.loads(call(f"{base}/api/songs/{sid}/renders/b0001-b0017")[1])["stages"][s]["status"]
+                        for s in ("routine", "video", "assembly")] == ["done"] * 3
+        for _ in range(200):
+            if done():
+                break
+            time.sleep(0.05)
+        assert done()
     finally:
         server.shutdown()
         server.server_close()

@@ -22,14 +22,16 @@ class ImageChecks(BaseModel):
     full_body: bool
     upright: bool
     plain_background: bool
+    # left and right side of the look match (mirrored video must show the same coach)
+    symmetric_look: bool = True
 
     @property
     def passed(self) -> bool:
-        return self.one_person and self.full_body and self.upright and self.plain_background
+        return self.one_person and self.full_body and self.upright and self.plain_background and self.symmetric_look
 
     @property
     def score(self) -> int:
-        return sum([self.one_person, self.full_body, self.upright, self.plain_background])
+        return sum([self.one_person, self.full_body, self.upright, self.plain_background, self.symmetric_look])
 
 
 class ImageInfo(BaseModel):

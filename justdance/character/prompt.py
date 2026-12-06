@@ -14,28 +14,39 @@ POSE_WORDS = {
 }
 
 FRAMING = (
-    "Full-body shot of one person from head to feet, the whole body inside the frame "
+    "Photo of a single person. Full-body shot of one person from head to feet, the whole body inside the frame "
     "with space above the head and below the feet, facing the camera, {pose}. "
+    # Symmetric look, described by its details: the words "symmetric" or "mirror" make
+    # flux draw two or three copies of the person side by side.
+    "She is alone in the picture. Her hair is centred, pulled back behind the head, nothing over the shoulders; "
+    "the same jewellery on both ears and both wrists, or none; no logos or text on the clothes. "
     "Plain light-grey studio background, even soft studio lighting, sharp focus, "
     "photorealistic, no text, no other people."
 )
 
 
+def _clause(text: str) -> str:
+    """The model's fields are often full sentences; avoid 'accents..' when one is followed by '.'."""
+    return text.strip().rstrip(".")
+
+
 def _look(design: CharacterDesign) -> str:
     parts = [
-        f"Outfit: {design.outfit}.",
-        f"Hair: {design.hair}.",
+        f"Outfit: {_clause(design.outfit)}.",
+        f"Hair: {_clause(design.hair)}.",
     ]
     if design.accessories:
-        parts.append(f"Accessories: {design.accessories}.")
+        parts.append(f"Accessories: {_clause(design.accessories)}.")
     parts.append(f"Colour palette: {', '.join(design.palette)}.")
-    parts.append(f"Attitude: {design.attitude}.")
+    parts.append(f"Attitude: {_clause(design.attitude)}.")
     return " ".join(parts)
 
 
 def image_prompt(design: CharacterDesign, pose: str) -> str:
+    """Framing first: flux/schnell reads only about the first 256 tokens, and a long design
+    pushed the framing out (cropped bodies, club backgrounds). The look follows it."""
     pose_words = POSE_WORDS.get(pose, pose.replace("_", " "))
-    return f"An original dance coach character: {design.summary}. {_look(design)} {FRAMING.format(pose=pose_words)}"
+    return f"{FRAMING.format(pose=pose_words)} The person is an original dance coach: {_clause(design.summary)}. {_look(design)}"
 
 
 def appearance_prompt(design: CharacterDesign) -> str:

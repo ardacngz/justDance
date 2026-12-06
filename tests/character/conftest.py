@@ -80,8 +80,11 @@ class FakeDetector:
 class FakeFal:
     """Records calls. Audio endpoint replies come from `replies`; images are plain PNGs."""
 
-    def __init__(self, replies: list[str] | None = None, busy_images: set[int] | None = None):
+    def __init__(self, replies: list[str] | None = None, busy_images: set[int] | None = None,
+                 symmetry: list[str] | None = None):
         self.replies = list(replies or [json.dumps(VALID_SPEC)])
+        # replies to the symmetry check, in order; symmetric once these run out
+        self.symmetry = list(symmetry or [])
         self.busy_images = busy_images or set()  # global image numbers to draw as noise
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self._image_count = 0
@@ -90,6 +93,9 @@ class FakeFal:
         self.calls.append((endpoint, arguments))
         if "audio_url" in arguments:
             return {"output": self.replies.pop(0), "usage": {}}
+        if "image_urls" in arguments:
+            reply = self.symmetry.pop(0) if self.symmetry else '{"symmetric": true, "one_sided": []}'
+            return {"output": reply, "usage": {}}
         images = []
         for _ in range(arguments["num_images"]):
             images.append({"url": f"fake://{self._image_count}", "content_type": "image/png"})

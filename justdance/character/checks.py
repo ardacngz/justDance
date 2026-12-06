@@ -1,7 +1,8 @@
 """Step 5: check each candidate so a bad coach image never reaches the video stage.
 
 Four checks (character/PLAN.md, step 5): one person, full body in frame,
-standing upright facing the camera, plain background. The pose detector is
+standing upright facing the camera, plain background. A fifth, a symmetric
+look, needs a vision model and lives in symmetry.py. The pose detector is
 behind a small interface so tests can use a fake one.
 
 The checks only pass or fail. A stance score (0..1) ranks the images that pass:
@@ -192,6 +193,8 @@ class Assessment:
     checks: ImageChecks
     stance: float  # 0..1, ranks images that pass; 0 when there is not exactly one person
     stance_parts: dict[str, float] = field(default_factory=dict)
+    one_sided: list[str] = field(default_factory=list)  # from the symmetry check, if it ran
+    symmetry_checked: bool = False
 
     @property
     def rank(self) -> tuple[int, float]:
@@ -207,6 +210,7 @@ def assess_image(image_path: Path, detector: PoseDetector, config: ChecksConfig)
         full_body=bool(pose) and full_body(pose, config.min_visibility),
         upright=bool(pose) and upright_facing_camera(pose),
         plain_background=background_edge_share(image_path, pose) <= config.max_background_edges,
+        symmetric_look=pose is not None,  # until the vision check (symmetry.py) says otherwise
     )
     parts = stance_scores(pose) if pose else {}
     stance = sum(parts.values()) / len(parts) if parts else 0.0

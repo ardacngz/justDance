@@ -52,3 +52,13 @@ python -m pytest tests/character
 ```
 
 The tests use a fake fal client and a fake pose detector, so they need no key and no network.
+
+## Symmetric coach
+
+Left/right moves are made by mirroring the video, so the coach must look the same mirrored: no hair over one shoulder, no band on one wrist, no logo.
+
+- **Design rules** (`listen.py`): hair up and centred or short (image models drape long ponytails and braids over a shoulder), accessories only in pairs or centred, no logos or one-sided prints.
+- **Image prompt** (`prompt.py`): the framing comes first, because flux/schnell reads only about 256 tokens. The symmetry is described in details ("nothing over the shoulders", "the same jewellery on both wrists"): the words "symmetric" or "mirror" make flux draw two or three copies of the person.
+- **Check** (`symmetry.py`): a vision model (`openrouter/router/vision`, Gemini) lists the one-sided details of each image that passed the pose checks, about $0.01 and 5-15 s per image. If it finds any, the next round changes the hair to a centred bun or drops the accessories. The findings are in `coach_candidates/scores.json` (`one_sided`). If the model can't be reached, the image counts as unchecked rather than failing. Turn the check off with `[symmetry] enabled = false`.
+
+In 4 test designs for one song after these changes, 3 passed on the first image. In the fourth, two images failed the pose checks and the third had different bracelets on each wrist, which is why `max_rounds` is now 4.

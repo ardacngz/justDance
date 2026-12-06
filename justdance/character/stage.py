@@ -27,6 +27,7 @@ from .listen import listen_and_design
 from .profile import build_profile
 from .prompt import appearance_prompt, image_prompt
 from .status import CoachStatus
+from .symmetry import judge_symmetry
 
 ANALYSIS_FILE = "analysis.json"
 AUDIO_FILE = "input.wav"
@@ -98,6 +99,25 @@ def run_character_stage(
         raise
 
 
+HAIR_WORDS = ("hair", "ponytail", "braid", "plait", "bun", "fringe", "bang", "part", "lock", "strand", "curl")
+SAFE_HAIR = "tied up in a neat round bun centred on top of the head, nothing hanging down"
+
+
+def safer_design(design, one_sided: list[str]):
+    """After a one-sided image: change what the check complained about for the next round.
+
+    Hair complaints -> a centred bun; anything else (bands, jewellery, prints) -> no accessories.
+    Returns the same object when there is nothing left to change."""
+    if not one_sided:
+        return design
+    update = {}
+    if any(word in item.lower() for item in one_sided for word in HAIR_WORDS) and design.hair != SAFE_HAIR:
+        update["hair"] = SAFE_HAIR
+    if any(not any(word in item.lower() for word in HAIR_WORDS) for item in one_sided) and design.accessories:
+        update["accessories"] = ""
+    return design.model_copy(update=update) if update else design
+
+
 def _design(run_dir, client, detector, config, log, audio_uri, listen_attempts, analysis, status) -> CharacterFile:
     audio_path = run_dir / AUDIO_FILE
     started = time.monotonic()
@@ -129,7 +149,9 @@ def _design(run_dir, client, detector, config, log, audio_uri, listen_attempts, 
         f"({time.monotonic() - step:.1f} s)")
 
     # Step 3: image prompt
-    prompt = image_prompt(spec.character, config.framing.pose)
+    design = spec.character
+    prompt = image_prompt(design, config.framing.pose)
+    prompts: dict[Path, tuple[str, object]] = {}  # candidate -> the prompt and design it was made from
 
     # Steps 4 + 5: generate a round of candidates and check all of them. Of the ones
     # that pass, keep the one closest to the neutral stance; if none pass, try another round.
@@ -146,8 +168,19 @@ def _design(run_dir, client, detector, config, log, audio_uri, listen_attempts, 
         candidates = generate_candidates(client, config.image, prompt, candidates_dir, round_index)
         round_scored = []
         for index, candidate in enumerate(candidates):
+            prompts[candidate.path] = (prompt, design)
             status.checking(round_index, index, len(candidates), sum(a.checks.passed for _, a in round_scored))
-            round_scored.append((candidate, assess_image(candidate.path, detector, config.checks)))
+            assessment = assess_image(candidate.path, detector, config.checks)
+            if assessment.checks.passed and config.symmetry.enabled:
+                # Step 5b: one-sided details would jump sides in mirrored moves (symmetry.py)
+                verdict = judge_symmetry(client, config.symmetry, candidate.path)
+                assessment.checks.symmetric_look = verdict.symmetric
+                assessment.one_sided, assessment.symmetry_checked = verdict.one_sided, verdict.checked
+                if verdict.one_sided:
+                    log(f"  {candidate.path.name} is one-sided: {'; '.join(verdict.one_sided)}")
+                elif not verdict.checked:
+                    log(f"  symmetry not checked ({verdict.error})")
+            round_scored.append((candidate, assessment))
         scored.extend(round_scored)
         passing = [pair for pair in round_scored if pair[1].checks.passed]
         status.round_checked(round_index, len(round_scored), len(passing))
@@ -155,6 +188,11 @@ def _design(run_dir, client, detector, config, log, audio_uri, listen_attempts, 
         if passing:
             best = max(passing, key=lambda pair: pair[1].stance)
             break
+        safer = safer_design(design, [item for _, a in round_scored for item in a.one_sided])
+        if safer is not design and round_index + 1 < config.image.max_rounds:
+            log(f"  next image: hair {safer.hair!r}, accessories {safer.accessories or 'none'!r}")
+            design = safer
+            prompt = image_prompt(design, config.framing.pose)
 
     warnings: list[str] = []
     if best is None:
@@ -166,6 +204,7 @@ def _design(run_dir, client, detector, config, log, audio_uri, listen_attempts, 
     status.saving()
     chosen, assessment = best
     checks = assessment.checks
+    prompt, design = prompts[chosen.path]
     log(f"Kept {chosen.path.name} (stance {assessment.stance:.2f})")
     shutil.copyfile(chosen.path, run_dir / COACH_FILE)
     (candidates_dir / "scores.json").write_text(
@@ -174,6 +213,8 @@ def _design(run_dir, client, detector, config, log, audio_uri, listen_attempts, 
                 c.path.name: {
                     **a.checks.model_dump(),
                     "stance": round(a.stance, 3),
+                    "one_sided": a.one_sided,
+                    "symmetry_checked": a.symmetry_checked,
                     "stance_parts": {k: round(v, 3) for k, v in a.stance_parts.items()},
                     "chosen": c is chosen,
                 }
@@ -188,7 +229,7 @@ def _design(run_dir, client, detector, config, log, audio_uri, listen_attempts, 
     character = CharacterFile(
         song=SongRef(slug=analysis.song.slug, sha256=analysis.song.sha256),
         heard=spec.heard,
-        character=spec.character,
+        character=design,
         image=ImageInfo(
             file=COACH_FILE,
             prompt=prompt,
@@ -196,7 +237,7 @@ def _design(run_dir, client, detector, config, log, audio_uri, listen_attempts, 
             seed=chosen.seed,
             checks=checks,
         ),
-        appearance_prompt=appearance_prompt(spec.character),
+        appearance_prompt=appearance_prompt(design),
         warnings=warnings,
         provenance=Provenance(audio_model=config.listen.model, analysis_schema=analysis.schema_version),
     )

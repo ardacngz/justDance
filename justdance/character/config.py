@@ -27,7 +27,7 @@ class ImageConfig(BaseModel):
     image_size: str = "landscape_16_9"
     output_format: str = "png"
     num_candidates: int = 1
-    max_rounds: int = 3
+    max_rounds: int = 4
     # optional model settings; only sent when set (None = the model's default)
     num_inference_steps: int | None = None
     acceleration: str | None = None
@@ -47,6 +47,15 @@ class ChecksConfig(BaseModel):
     max_background_edges: float = 0.06
 
 
+class SymmetryConfig(BaseModel):
+    # a vision LLM checks each image that passed the pose checks for one-sided details
+    enabled: bool = True
+    endpoint: str = "openrouter/router/vision"
+    model: str = "google/gemini-3.8-flash"
+    max_tokens: int = 4000
+    reasoning: bool = True
+
+
 class CoachConfig(BaseModel):
     # "default": copy the fixed coach in assets/coach/ (no fal calls).
     # "design": listen to each song and design a new coach for it.
@@ -59,6 +68,7 @@ class CharacterConfig(BaseModel):
     image: ImageConfig = ImageConfig()
     framing: FramingConfig = FramingConfig()
     checks: ChecksConfig = ChecksConfig()
+    symmetry: SymmetryConfig = SymmetryConfig()
 
 
 def load_config(path: Path | None = None) -> CharacterConfig:

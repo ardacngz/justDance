@@ -32,7 +32,8 @@ output_format = "png"
 # (raise to 3 to choose the most neutral stance among several)
 num_candidates = 1
 # rounds before giving up and keeping the best-scoring image
-max_rounds = 3
+# 4: a round lost to the pose checks still leaves room for the symmetry check's retries
+max_rounds = 4
 # optional, sent only when set: num_inference_steps (schnell 1-12, default 4),
 # acceleration ("none" | "regular" | "high"; faster, quality effect untested)
 # num_inference_steps = 4
@@ -50,3 +51,14 @@ pose_model_url = "https://storage.googleapis.com/mediapipe-models/pose_landmarke
 min_visibility = 0.5
 # max share of edge pixels in the background for it to count as plain
 max_background_edges = 0.06
+
+[symmetry]
+# Left/right moves are made by mirroring video, so the coach must look the same mirrored.
+# A vision model looks at each image that passed the checks above and lists one-sided
+# details (hair over one shoulder, a band on one wrist, a logo). Any -> the image fails,
+# and the next round leaves the accessories out. About $0.01 and 5-15 s per image.
+enabled = true
+endpoint = "openrouter/router/vision"
+model = "google/gemini-3.8-flash"
+max_tokens = 4000
+reasoning = true

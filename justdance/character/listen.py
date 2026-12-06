@@ -17,6 +17,16 @@ Rules for the character:
 - An adult.
 - Arms and legs stay visible while dancing: no long coats, capes, wide or long
   skirts, robes, or anything that hides the limbs. Nothing held in the hands.
+- Mirror-symmetric, because left/right moves are made by flipping the video:
+  the left and right sides of the look must be identical.
+  Hair: up and centred (a bun, top knot or puff on top of the head) or short.
+  No long ponytails, braids or loose long hair: image models drape them over
+  one shoulder. No side part, no fringe swept to one side.
+  Clothes: the same on both sides. No one-shoulder or asymmetric cuts, no single
+  sleeve or glove, no logos, text or numbers, no patches or prints on one side;
+  any pattern is symmetric.
+  Accessories: only matched pairs (both ears, both wrists) or centred pieces
+  (necklace, belt). Nothing on one side only.
 - The look comes from what you hear: genre, era, mood, instruments, vocals,
   cultural or regional style. Do not fall back on a generic "neon dancer".
   Two different songs should get clearly different coaches.
