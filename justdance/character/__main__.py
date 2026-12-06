@@ -13,12 +13,6 @@ from pathlib import Path
 
 from justdance.runs import RUNS_ROOT, song_dir
 
-from .checks import MediapipePoseDetector
-from .config import load_config
-from .fal import FalError, FalHttpClient
-from .spec import SpecError
-from .stage import ANALYSIS_FILE, AUDIO_FILE, run_character_stage
-
 
 def resolve_run_dir(target: Path, runs_root: Path) -> Path:
     """A song folder is used as is; a song file maps to runs/<song-id>/, as in the analysis stage."""
@@ -34,6 +28,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", type=Path, default=None, help="config file (default: config/character.toml)")
     parser.add_argument("--reroll", action="store_true", help="make a new coach even if one exists")
     args = parser.parse_args(argv)
+
+    # Keep --help and missing-input checks usable before optional image/pose
+    # dependencies have been installed.
+    try:
+        from .checks import MediapipePoseDetector
+        from .config import load_config
+        from .fal import FalError, FalHttpClient
+        from .spec import SpecError
+        from .stage import ANALYSIS_FILE, AUDIO_FILE, run_character_stage
+    except ImportError as e:
+        print(f"Error: character dependencies are not installed ({e}). Run `python -m pip install -r requirements.txt`.", file=sys.stderr)
+        return 1
 
     run_dir = resolve_run_dir(args.target, args.runs_root)
     missing = [p for p in (run_dir / ANALYSIS_FILE, run_dir / AUDIO_FILE) if not p.exists()]

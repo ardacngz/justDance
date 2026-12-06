@@ -1,0 +1,178 @@
+{
+  "schema_version": "1.1",
+  "song": {
+    "slug": "synthetic",
+    "sha256": "7d65c76b5707cb1759f8f6cca739dda15cf2bf7098c55d9e3b18b5c0c7a8a992",
+    "duration_s": 8.4,
+    "bpm": 120.0,
+    "meter": 4,
+    "sample_rate": 44100
+  },
+  "generation": {
+    "strategy": "rule_based",
+    "seed": 42,
+    "difficulty": "easy",
+    "posture": "standing",
+    "move_library_version": "0.2",
+    "mapping_rules_version": "2.0",
+    "source_wav": {
+      "sha256": "7d65c76b5707cb1759f8f6cca739dda15cf2bf7098c55d9e3b18b5c0c7a8a992",
+      "duration_s": 8.4,
+      "sample_rate": 44100,
+      "channels": 2,
+      "sample_width_bytes": 2
+    },
+    "max_phrases": null
+  },
+  "source_provenance": {
+    "beats": "fixture",
+    "checkpoint": "test"
+  },
+  "leading_hold": {
+    "start_time": 0.0,
+    "end_time": 0.2
+  },
+  "trailing_hold": {
+    "start_time": 8.2,
+    "end_time": 8.4
+  },
+  "partial": false,
+  "phrases": [
+    {
+      "phrase_id": 0,
+      "source_count8_index": 0,
+      "motif_id": "A",
+      "start_beat": 0,
+      "end_beat": 8,
+      "start_time": 0.2,
+      "end_time": 4.2,
+      "energy": "low",
+      "is_pickup": false,
+      "moves": [
+        {
+          "move_id": 93,
+          "name": "Box step",
+          "definition": "Step forward, to the side, back and to the side to draw a square.",
+          "category": "Full body / steps",
+          "side": null,
+          "body_parts": [
+            "left_leg",
+            "right_leg"
+          ],
+          "mirrored": false,
+          "start_beat": 0,
+          "end_beat": 8,
+          "start_time": 0.2,
+          "end_time": 4.2,
+          "duration_beats": 8,
+          "start_pose": "standing_neutral",
+          "end_pose": "standing_neutral",
+          "posture": "standing",
+          "impact": "low",
+          "quality": "smooth",
+          "difficulty_level": 1,
+          "refinement_rationale": null,
+          "actions": [
+            {
+              "start_beat": 0,
+              "end_beat": 8,
+              "start_time": 0.2,
+              "end_time": 4.2,
+              "description": "Step forward, to the side, back and to the side to draw a square.",
+              "body_parts": [
+                "left_leg",
+                "right_leg"
+              ]
+            }
+          ]
+        }
+      ],
+      "holds": []
+    },
+    {
+      "phrase_id": 1,
+      "source_count8_index": 1,
+      "motif_id": "A",
+      "start_beat": 8,
+      "end_beat": 16,
+      "start_time": 4.2,
+      "end_time": 8.2,
+      "energy": "high",
+      "is_pickup": false,
+      "moves": [
+        {
+          "move_id": 93,
+          "name": "Box step",
+          "definition": "Step forward, to the side, back and to the side to draw a square.",
+          "category": "Full body / steps",
+          "side": null,
+          "body_parts": [
+            "left_leg",
+            "right_leg"
+          ],
+          "mirrored": false,
+          "start_beat": 8,
+          "end_beat": 16,
+          "start_time": 4.2,
+          "end_time": 8.2,
+          "duration_beats": 8,
+          "start_pose": "standing_neutral",
+          "end_pose": "standing_neutral",
+          "posture": "standing",
+          "impact": "low",
+          "quality": "smooth",
+          "difficulty_level": 1,
+          "refinement_rationale": null,
+          "actions": [
+            {
+              "start_beat": 8,
+              "end_beat": 16,
+              "start_time": 4.2,
+              "end_time": 8.2,
+              "description": "Step forward, to the side, back and to the side to draw a square.",
+              "body_parts": [
+                "left_leg",
+                "right_leg"
+              ]
+            }
+          ]
+        }
+      ],
+      "holds": []
+    }
+  ],
+  "library_suggestions": [],
+  "overall_rationale": null,
+  "warnings": [
+    "Source beat grid contains interpolated beats; their timestamps are used as provided.",
+    "Pose transitions are checked from moves.json. Supporting foot, orientation and spatial drift are not validated because the canonical file does not define those fields.",
+    "moves.json does not define supported BPM ranges; no BPM compatibility filtering is possible."
+  ],
+  "validation": {
+    "structural_validation": "passed",
+    "beat_coverage_percent": 100.0,
+    "gap_count_beats": 0,
+    "overlap_count_beats": 0,
+    "max_timestamp_alignment_error_seconds": 0.0,
+    "invalid_transition_count": 0,
+    "movement_frequency": {
+      "93": 2
+    },
+    "movement_diversity_unique_over_total": 0.5,
+    "motif_phrase_counts": {
+      "A": 2
+    },
+    "difficulty_distribution": {
+      "1": 2
+    },
+    "max_estimated_cumulative_spatial_displacement_steps": null,
+    "fallback_usage": [],
+    "warnings": [
+      "Source beat grid contains interpolated beats; their timestamps are used as provided.",
+      "Pose transitions are checked from moves.json. Supporting foot, orientation and spatial drift are not validated because the canonical file does not define those fields.",
+      "moves.json does not define supported BPM ranges; no BPM compatibility filtering is possible."
+    ],
+    "errors": [],
+    "quality_note": "Structural checks only. Canonical library has no support-foot, orientation, or spatial displacement fields; this is not biomechanical validation."
+  }
+}

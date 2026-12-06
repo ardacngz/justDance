@@ -1,0 +1,22 @@
+{
+  "version": "2.0",
+  "default_posture": "standing",
+  "difficulty_levels": {"easy": 1, "medium": 2, "hard": 3},
+  "difficulty_derivation": "The canonical moves.json has no difficulty field. Derived tier = 1 + balance_needed + fine_finger_control + (impact == high), capped at 3. This is a local filter, not a canonical move edit.",
+  "phrase_motif_pattern": ["A", "A_mirrored", "B", "A"],
+  "weights": {
+    "optional_energy_quality_preference": 0.3,
+    "downbeat_start": 1.0,
+    "motif_reuse": 5.0,
+    "category_diversity": 1.0,
+    "low_impact_accessibility": 0.5
+  },
+  "optional_energy_quality_preferences": {
+    "low": ["smooth", "bouncy"],
+    "medium": ["bouncy", "smooth", "sharp"],
+    "high": ["bouncy", "sharp"]
+  },
+  "spatial_policy": "moves.json provides no spatial-displacement metadata; do not claim spatial drift is validated. Prefer the single canonical posture and pose transition metadata.",
+  "transition_policy": "moves.json states that moves start/end in the same neutral pose. Validate end_pose-to-next-start_pose equality only. Supporting-foot, body-orientation and exact spatial transition checks are unavailable.",
+  "incomplete_phrase_policy": "All current canonical moves have counts=8. Preserve any incomplete final phrase as an explicit neutral hold; do not truncate a movement or invent a shorter move."
+}

@@ -1,26 +1,17 @@
-"""Single entry point: python -m justdance song.mp3
-
-Runs the four stages in order. Each stage is a stub until its owner fills it in.
-"""
-
-import argparse
-from pathlib import Path
+"""Dispatch the choreography CLI and the character stage."""
+import sys
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Turn a song into a Just Dance-style video.")
-    parser.add_argument("song", type=Path, help="path to the song (mp3 or wav)")
-    parser.add_argument("--out", type=Path, default=Path("output"), help="output folder")
-    args = parser.parse_args()
-
-    args.out.mkdir(parents=True, exist_ok=True)
-
-    # 1. analysis/   (Arda)  song -> analysis.json + phrase audio slices
-    # 2. routine/    (İrem)  song + analysis.json + moves/moves.json -> routine.json
-    # 3. video/      (Tuna)  routine.json + phrase slices -> clips/
-    # 4. assembly/   (Ahmet) clips/ + song -> just_dance.mp4
-    raise NotImplementedError("Pipeline stages are not connected yet. See docs/PLAN.md.")
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "character":
+        from justdance.character.__main__ import main as character_main
+        return character_main(args[1:])
+    from justdance.cli import main as choreography_main
+    return choreography_main(args)
 
 
 if __name__ == "__main__":
-    main()
+    result = main()
+    if isinstance(result, int):
+        raise SystemExit(result)

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "justdance-choreography-poc"
+version = "0.1.0"
+description = "Rule-based beat-aligned choreography generation for Just Dance experiments"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.6,<3", "matplotlib>=3.7"]
+
+[project.scripts]
+justdance = "justdance.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["justdance*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

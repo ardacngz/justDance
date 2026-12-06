@@ -1,0 +1,239 @@
+{
+  "schema_version": "1.0",
+  "song": {
+    "slug": "synthetic",
+    "sha256": "7d65c76b5707cb1759f8f6cca739dda15cf2bf7098c55d9e3b18b5c0c7a8a992",
+    "duration_s": 8.4,
+    "sample_rate": 44100
+  },
+  "tempo": {
+    "bpm": 120,
+    "meter": 4,
+    "median_ibi_s": 0.5,
+    "grid_start_time": 0.2,
+    "grid_end_time": 8.2
+  },
+  "beats": [
+    {
+      "index": 0,
+      "time": 0.2,
+      "bar": 0,
+      "beat_in_bar": 1,
+      "is_downbeat": true,
+      "count8": 0,
+      "count_in_8": 1,
+      "interpolated": false,
+      "energy": 0.2
+    },
+    {
+      "index": 1,
+      "time": 0.7,
+      "bar": 0,
+      "beat_in_bar": 2,
+      "is_downbeat": false,
+      "count8": 0,
+      "count_in_8": 2,
+      "interpolated": false,
+      "energy": 0.2
+    },
+    {
+      "index": 2,
+      "time": 1.2,
+      "bar": 0,
+      "beat_in_bar": 3,
+      "is_downbeat": false,
+      "count8": 0,
+      "count_in_8": 3,
+      "interpolated": false,
+      "energy": 0.2
+    },
+    {
+      "index": 3,
+      "time": 1.7,
+      "bar": 0,
+      "beat_in_bar": 4,
+      "is_downbeat": false,
+      "count8": 0,
+      "count_in_8": 4,
+      "interpolated": true,
+      "energy": 0.2
+    },
+    {
+      "index": 4,
+      "time": 2.2,
+      "bar": 1,
+      "beat_in_bar": 1,
+      "is_downbeat": true,
+      "count8": 0,
+      "count_in_8": 5,
+      "interpolated": false,
+      "energy": 0.2
+    },
+    {
+      "index": 5,
+      "time": 2.7,
+      "bar": 1,
+      "beat_in_bar": 2,
+      "is_downbeat": false,
+      "count8": 0,
+      "count_in_8": 6,
+      "interpolated": false,
+      "energy": 0.2
+    },
+    {
+      "index": 6,
+      "time": 3.2,
+      "bar": 1,
+      "beat_in_bar": 3,
+      "is_downbeat": false,
+      "count8": 0,
+      "count_in_8": 7,
+      "interpolated": false,
+      "energy": 0.2
+    },
+    {
+      "index": 7,
+      "time": 3.7,
+      "bar": 1,
+      "beat_in_bar": 4,
+      "is_downbeat": false,
+      "count8": 0,
+      "count_in_8": 8,
+      "interpolated": false,
+      "energy": 0.2
+    },
+    {
+      "index": 8,
+      "time": 4.2,
+      "bar": 2,
+      "beat_in_bar": 1,
+      "is_downbeat": true,
+      "count8": 1,
+      "count_in_8": 1,
+      "interpolated": false,
+      "energy": 0.85
+    },
+    {
+      "index": 9,
+      "time": 4.7,
+      "bar": 2,
+      "beat_in_bar": 2,
+      "is_downbeat": false,
+      "count8": 1,
+      "count_in_8": 2,
+      "interpolated": false,
+      "energy": 0.85
+    },
+    {
+      "index": 10,
+      "time": 5.2,
+      "bar": 2,
+      "beat_in_bar": 3,
+      "is_downbeat": false,
+      "count8": 1,
+      "count_in_8": 3,
+      "interpolated": false,
+      "energy": 0.85
+    },
+    {
+      "index": 11,
+      "time": 5.7,
+      "bar": 2,
+      "beat_in_bar": 4,
+      "is_downbeat": false,
+      "count8": 1,
+      "count_in_8": 4,
+      "interpolated": false,
+      "energy": 0.85
+    },
+    {
+      "index": 12,
+      "time": 6.2,
+      "bar": 3,
+      "beat_in_bar": 1,
+      "is_downbeat": true,
+      "count8": 1,
+      "count_in_8": 5,
+      "interpolated": false,
+      "energy": 0.85
+    },
+    {
+      "index": 13,
+      "time": 6.7,
+      "bar": 3,
+      "beat_in_bar": 2,
+      "is_downbeat": false,
+      "count8": 1,
+      "count_in_8": 6,
+      "interpolated": false,
+      "energy": 0.85
+    },
+    {
+      "index": 14,
+      "time": 7.2,
+      "bar": 3,
+      "beat_in_bar": 3,
+      "is_downbeat": false,
+      "count8": 1,
+      "count_in_8": 7,
+      "interpolated": false,
+      "energy": 0.85
+    },
+    {
+      "index": 15,
+      "time": 7.7,
+      "bar": 3,
+      "beat_in_bar": 4,
+      "is_downbeat": false,
+      "count8": 1,
+      "count_in_8": 8,
+      "interpolated": false,
+      "energy": 0.85
+    }
+  ],
+  "bars": [],
+  "counts8": [
+    {
+      "index": 0,
+      "start_beat": 0,
+      "end_beat": 8,
+      "start_time": 0.2,
+      "end_time": 4.2,
+      "is_pickup": false,
+      "energy": "low"
+    },
+    {
+      "index": 1,
+      "start_beat": 8,
+      "end_beat": 16,
+      "start_time": 4.2,
+      "end_time": 8.2,
+      "is_pickup": false,
+      "energy": "high"
+    }
+  ],
+  "warnings": [],
+  "provenance": {
+    "beats": "fixture",
+    "checkpoint": "test"
+  },
+  "accents": [
+    {
+      "beat_index": 4,
+      "strength": 1.0
+    }
+  ],
+  "pauses": [],
+  "sections": [
+    {
+      "label": "hook",
+      "start_beat": 0,
+      "end_beat": 8
+    },
+    {
+      "label": "hook",
+      "start_beat": 8,
+      "end_beat": 16
+    }
+  ]
+}

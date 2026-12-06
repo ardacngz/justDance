@@ -1,0 +1,10 @@
+{
+  "bpm": 120,
+  "duration": 6,
+  "character": {"style": "stylized 3D dance coach", "outfit": "neon pink jacket, black trousers, white sneakers"},
+  "scene": {"background": "vibrant purple", "camera": "fixed frontal full-body view", "dancer_count": 1},
+  "choreography": [
+    {"start": 0, "end": 3, "movement": "Step right and raise both arms overhead"},
+    {"start": 3, "end": 6, "movement": "Step left and swing both arms downward"}
+  ]
+}
