@@ -49,7 +49,7 @@ The user of this repo is usually **Ahmet**, the team lead. He prefers short, dir
 
 `python -m justdance.character <song file | runs/<slug>> [--reroll] [--design]`
 
-**Default coach (current setting):** `config/character.toml` `[coach] mode = "default"` copies the fixed, symmetric coach from `assets/coach/` into every song's folder (no fal calls; `justdance/character/default.py`). The website does it right after the analysis. The design steps below run only with `mode = "design"` or `--design`.
+**Coach mode (current setting: design):** `config/character.toml` `[coach] mode = "design"` designs a coach per song with the steps below; the website starts it right after the analysis and renders wait for it before the video step (a failed design falls back to the default coach). `mode = "default"` copies the fixed, symmetric coach from `assets/coach/` instead (no fal calls; `justdance/character/default.py`).
 
 Reads `runs/<slug>/analysis.json` + `input.wav`, writes `runs/<slug>/coach.png`, `character.json`, `coach_candidates/` (+ `scores.json`).
 

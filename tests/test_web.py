@@ -34,6 +34,7 @@ FAKE_STAGES = dict(routine_cmd=fake_stage("routine", "routine.json"), video_cmd=
 @pytest.fixture
 def site(tmp_path):
     store = Store(tmp_path / "runs", analyze_cmd=FAKE_ANALYZE, **FAKE_STAGES)
+    store.use_default_coach = True  # whatever config/character.toml says: no real coach design in tests
     server = make_server("127.0.0.1", 0, store)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -246,15 +247,74 @@ def test_songs_get_the_default_coach_after_the_analysis(site):
     assert (runs / sid / "character.json").exists()
 
 
-def test_no_default_coach_in_design_mode(tmp_path):
-    store = Store(tmp_path / "runs", analyze_cmd=FAKE_ANALYZE, **FAKE_STAGES)
+# Stands in for `python -m justdance.character <song folder> [--reroll]`: writes a designed coach.
+FAKE_DESIGN = [sys.executable, "-c", (
+    "import json, sys, time, pathlib; d = pathlib.Path(sys.argv[1]); time.sleep(0.3); "
+    "(d / 'coach.png').write_bytes(b'designed'); (d / 'character.json').write_text('{}'); "
+    "(d / 'coach_status.json').write_text(json.dumps({'status': 'done', 'message': 'Coach ready', 'args': sys.argv[2:]}))")]
+
+
+def design_store(tmp_path, coach_cmd=FAKE_DESIGN):
+    store = Store(tmp_path / "runs", analyze_cmd=FAKE_ANALYZE, coach_cmd=coach_cmd, **FAKE_STAGES)
+    store.use_default_coach = False  # coach.mode = "design"
+    return store
+
+
+def wait_until(check, tries=100):
+    for _ in range(tries):
+        if check():
+            return
+        time.sleep(0.05)
+    raise AssertionError("timed out")
+
+
+def test_design_mode_designs_the_coach_after_the_analysis(tmp_path):
+    store = design_store(tmp_path)
+    sid = store.add_song("song.mp3", b"bytes")["song_id"]
+    folder = tmp_path / "runs" / sid
+    wait_until(lambda: (folder / "coach.png").exists() and not store._coaches)
+    assert (folder / "coach.png").read_bytes() == b"designed"
+    assert json.loads((folder / "coach_status.json").read_text())["args"] == []
+
+
+def test_design_mode_replaces_a_default_coach(tmp_path):
+    store = design_store(tmp_path)
+    store.use_default_coach = True
+    sid = store.add_song("song.mp3", b"bytes")["song_id"]
+    folder = tmp_path / "runs" / sid
+    wait_until(lambda: store.song(sid)["analysis"]["status"] == "done")
+    assert json.loads((folder / "coach_status.json").read_text())["default"]
+
     store.use_default_coach = False
-    song = store.add_song("song.mp3", b"bytes")
-    for _ in range(50):
-        if store.song(song["song_id"])["analysis"]["status"] == "done":
-            break
-        time.sleep(0.1)
-    assert store.song(song["song_id"])["coach_url"] is None
+    store.ensure_coach(sid)
+    wait_until(lambda: not store._coaches)
+    assert (folder / "coach.png").read_bytes() == b"designed"
+    assert json.loads((folder / "coach_status.json").read_text())["args"] == ["--reroll"]
+
+
+def test_failed_design_falls_back_to_the_default_coach(tmp_path):
+    crash = [sys.executable, "-c", "import sys; print('fal is down', file=sys.stderr); sys.exit(1)"]
+    store = design_store(tmp_path, coach_cmd=crash)
+    sid = store.add_song("song.mp3", b"bytes")["song_id"]
+    folder = tmp_path / "runs" / sid
+    wait_until(lambda: (folder / "coach.png").exists() and not store._coaches)
+    status = json.loads((folder / "coach_status.json").read_text())
+    assert status["message"] == "Design failed (fal is down); using the default coach"
+    assert (folder / "coach.log").read_text().strip() == "fal is down"
+
+
+def test_render_waits_for_the_coach_before_the_video(tmp_path):
+    slow = [*FAKE_DESIGN[:2], FAKE_DESIGN[2].replace("time.sleep(0.3)", "time.sleep(1.5)")]
+    store = design_store(tmp_path, coach_cmd=slow)
+    sid = store.add_song("song.mp3", b"bytes")["song_id"]
+    wait_until(lambda: store.song(sid)["analysis"]["status"] == "done")
+    store.add_render(sid, 1, 17)
+    rdir = tmp_path / "runs" / sid / "renders" / "b0001-b0017"
+    wait_until(lambda: (rdir / "routine.json").exists())
+    time.sleep(0.3)
+    assert not (rdir / "raw_video.mp4").exists()  # still designing the coach
+    wait_until(lambda: (rdir / "just_dance.mp4").exists(), tries=100)
+    assert (tmp_path / "runs" / sid / "coach.png").read_bytes() == b"designed"
 
 
 def wait_for_render(base, sid, rid):
@@ -287,6 +347,7 @@ def test_render_runs_routine_video_and_assembly(site):
 def test_a_failed_stage_stops_the_render_and_generate_retries_it(tmp_path):
     crash = [sys.executable, "-c", "import sys; print('fal is down', file=sys.stderr); sys.exit(1)"]
     store = Store(tmp_path / "runs", analyze_cmd=FAKE_ANALYZE, **{**FAKE_STAGES, "video_cmd": crash})
+    store.use_default_coach = True
     server = make_server("127.0.0.1", 0, store)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_address[1]}"

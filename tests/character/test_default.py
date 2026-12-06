@@ -8,9 +8,9 @@ from justdance.schemas.character import CharacterFile
 from .conftest import FakeDetector, FakeFal
 
 
-def test_shipped_config_uses_the_default_coach():
-    assert load_config().coach.mode == "default"
-    assert CharacterConfig().coach.mode == "default"
+def test_shipped_config_designs_a_coach_per_song():
+    assert load_config().coach.mode == "design"
+    assert CharacterConfig().coach.mode == "default"  # without a config file: no fal calls"
 
 
 def test_default_coach_assets_are_valid():

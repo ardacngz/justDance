@@ -79,7 +79,8 @@ class Store:
     """The runs/ folder, as the website sees it."""
 
     def __init__(self, root: Path, analyze_cmd: list[str] | None = None, routine_cmd: list[str] | None = None,
-                 video_cmd: list[str] | None = None, assembly_cmd: list[str] | None = None):
+                 video_cmd: list[str] | None = None, assembly_cmd: list[str] | None = None,
+                 coach_cmd: list[str] | None = None):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         # The command that analyses a song; the song file's path is appended.
@@ -91,6 +92,9 @@ class Store:
             "assembly": assembly_cmd or [sys.executable, "-m", "justdance.assembly"],
         }
         self.use_default_coach = default_mode_on()
+        # The command that designs a song's coach (coach.mode = "design"); the song folder is appended.
+        self.coach_cmd = coach_cmd or [sys.executable, "-m", "justdance.character"]
+        self._coaches: dict[str, threading.Event] = {}  # song folders whose coach is being designed, set when done
         self._lock = threading.Lock()
         self._pipelines: set[str] = set()  # render folders whose stages this server is running
         self._retries: set[str] = set()  # ... and that Generate was pressed for meanwhile
@@ -186,16 +190,65 @@ class Store:
         return out
 
     def ensure_coach(self, sid: str) -> None:
-        """Give the song the default coach if it has none (while coach.mode is "default").
+        """Make sure the song gets a coach.
 
-        Per-song coach design is switched off for now; see justdance/character/default.py.
+        coach.mode = "design" (config/character.toml): design one for this song in the background
+        (python -m justdance.character), replacing a default coach. "default": copy assets/coach/.
         """
         folder = self.root / sid
-        if self.use_default_coach and not has_coach(folder):
+        if not self.use_default_coach:
+            self.start_coach(folder)
+        elif not has_coach(folder):
+            self._copy_default_coach(folder)
+
+    @staticmethod
+    def _copy_default_coach(folder: Path, note: str | None = None) -> None:
+        try:
+            use_default_coach(folder)
+        except OSError as e:
+            sys.stderr.write(f"could not copy the default coach into {folder}: {e}\n")
+            return
+        if note:
+            status = read_json(folder / COACH_STATUS_FILE) or {}
+            write_json(folder / COACH_STATUS_FILE, {**status, "message": note})
+
+    def start_coach(self, folder: Path) -> None:
+        status = read_json(folder / COACH_STATUS_FILE) or {}
+        if has_coach(folder) and not status.get("default"):
+            return  # already designed for this song
+        if coach_is_running(status) and str(folder) not in self._coaches:
+            return  # another process is designing it
+        with self._lock:
+            if str(folder) in self._coaches:
+                return
+            self._coaches[str(folder)] = threading.Event()
+        threading.Thread(target=self._design_coach, args=(folder, has_coach(folder)), daemon=True).start()
+
+    def _design_coach(self, folder: Path, replace_default: bool) -> None:
+        try:
+            cmd = [*self.coach_cmd, str(folder), *(["--reroll"] if replace_default else [])]
             try:
-                use_default_coach(folder)
+                result = subprocess.run(cmd, capture_output=True, text=True)
+                (folder / "coach.log").write_text(result.stdout + result.stderr)
+                ok, error = result.returncode == 0, (result.stderr or result.stdout).strip().splitlines()[-1:]
             except OSError as e:
-                sys.stderr.write(f"could not copy the default coach into {folder}: {e}\n")
+                ok, error = False, [str(e)]
+            if not ok or not has_coach(folder):
+                # Keep renders going: fall back to the default coach and say why on the page.
+                reason = " / ".join(error) or "the coach stage stopped"
+                self._copy_default_coach(folder, f"Design failed ({reason}); using the default coach")
+        finally:
+            with self._lock:
+                self._coaches.pop(str(folder)).set()
+
+    def wait_for_coach(self, folder: Path) -> None:
+        """Block until the song's coach design (if any) has finished; renders call this before the video."""
+        with self._lock:
+            event = self._coaches.get(str(folder))
+        if event is not None:
+            event.wait()
+        if not has_coach(folder):
+            self._copy_default_coach(folder, "No coach was designed; using the default coach")
 
     def delete_song(self, sid: str) -> None:
         """Delete runs/<song-id>/: the upload, its analysis, coach, clips and every render.
@@ -298,6 +351,8 @@ class Store:
                 status = ((read_json(rdir / RENDER_FILE) or {}).get("stages", {}).get(stage) or {}).get("status")
                 if status == "done":
                     continue
+                if stage == "video":
+                    self.wait_for_coach(rdir.parents[1])
                 if not self._run_stage(rdir, stage):
                     return
         finally:
