@@ -5,6 +5,10 @@
 # "design":  listen to each song and design a new coach for it (the settings below).
 # `python -m justdance.character <song> --design` designs one even when this is "default".
 mode = "design"
+# Who the designed coach is. Empty: a different person (gender, age, skin tone, build) is
+# drawn at random for every design, never from the song's genre or singer. Set it to use
+# one person for every song, e.g. "a woman in her 30s with medium brown skin and an athletic build".
+person = ""
 
 [listen]
 # fal endpoint that runs audio-capable LLMs

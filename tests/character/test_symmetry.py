@@ -6,7 +6,7 @@ from justdance.character.config import CharacterConfig, SymmetryConfig
 from justdance.character.listen import SYSTEM_PROMPT
 from justdance.character.prompt import image_prompt
 from justdance.character.spec import CharacterDesign
-from justdance.character.stage import SAFE_HAIR, run_character_stage, safer_design
+from justdance.character.stage import SAFE_HAIR, SAFE_SHORT_HAIR, run_character_stage, safer_design
 from justdance.character.symmetry import judge_symmetry, parse_verdict
 
 from .conftest import FakeDetector, FakeFal, write_plain_image
@@ -53,7 +53,7 @@ def test_one_sided_image_is_retried_without_accessories(run_dir, config):
     image_prompts = [args["prompt"] for _, args in fal.calls if "num_images" in args]
     assert len(image_prompts) == 2
     assert "Accessories: round tinted sunglasses" in image_prompts[0]
-    assert "Accessories" not in image_prompts[1]
+    assert "Accessories" not in image_prompts[1] and "bare wrists, no bracelets" in image_prompts[1]
     assert result.image.file == "coach.png" and result.image.checks.passed and result.warnings == []
     assert result.character.accessories == "" and result.image.prompt == image_prompts[1]
     scores = json.loads((run_dir / "coach_candidates" / "scores.json").read_text())
@@ -85,3 +85,9 @@ def test_safer_design_changes_what_was_one_sided():
     both = safer_design(design, ["ponytail to the right", "logo on the top"])
     assert both.hair == SAFE_HAIR and both.accessories == ""
     assert safer_design(both, ["ponytail to the right"]) is both  # nothing left to change
+
+
+def test_men_get_a_buzz_cut_instead_of_a_bun():
+    man = CharacterDesign(person="a man in his 30s with tan skin and a slim build", summary="s", outfit="o",
+                          palette=["#000000", "#111111", "#222222"], hair="side-swept quiff", attitude="a", why="w")
+    assert safer_design(man, ["hair swept to his left"]).hair == SAFE_SHORT_HAIR

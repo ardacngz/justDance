@@ -70,7 +70,7 @@ def _design(**changes) -> CharacterDesign:
 def test_image_prompt_always_keeps_the_framing():
     for design in (_design(), _design(outfit="black leather jacket, ripped jeans, boots", accessories="")):
         prompt = image_prompt(design, "neutral_stand")
-        assert "Full-body shot of one person from head to feet" in prompt
+        assert "Full-body shot from head to feet" in prompt
         assert "facing the camera" in prompt
         assert "arms relaxed at the sides" in prompt
         assert "Plain light-grey studio background" in prompt

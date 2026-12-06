@@ -24,6 +24,8 @@ class Heard(_Strict):
 
 
 class CharacterDesign(_Strict):
+    # who the dancer is: gender, age, skin tone, build (drawn by person.py, not from the song)
+    person: str = ""
     summary: str = Field(min_length=1, max_length=160)
     outfit: str = Field(min_length=1)
     palette: list[str] = Field(min_length=3, max_length=4)

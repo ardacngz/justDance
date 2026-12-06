@@ -60,6 +60,9 @@ class CoachConfig(BaseModel):
     # "default": copy the fixed coach in assets/coach/ (no fal calls).
     # "design": listen to each song and design a new coach for it.
     mode: Literal["default", "design"] = "default"
+    # who the designed coach is, e.g. "a woman in her 30s with medium brown skin and an athletic build".
+    # Empty: a different person is drawn at random for every design (person.py).
+    person: str = ""
 
 
 class CharacterConfig(BaseModel):

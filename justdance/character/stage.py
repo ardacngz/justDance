@@ -24,6 +24,7 @@ from .excerpt import pick_excerpt
 from .fal import FalClient, audio_data_uri
 from .generate import Candidate, generate_candidates
 from .listen import listen_and_design
+from .person import draw_person
 from .profile import build_profile
 from .prompt import appearance_prompt, image_prompt
 from .status import CoachStatus
@@ -101,6 +102,8 @@ def run_character_stage(
 
 HAIR_WORDS = ("hair", "ponytail", "braid", "plait", "bun", "fringe", "bang", "part", "lock", "strand", "curl")
 SAFE_HAIR = "tied up in a neat round bun centred on top of the head, nothing hanging down"
+# image models give men side-swept hair; a bun is ignored, a buzz cut is not
+SAFE_SHORT_HAIR = "very short even buzz cut, no parting, nothing on the forehead"
 
 
 def safer_design(design, one_sided: list[str]):
@@ -111,8 +114,9 @@ def safer_design(design, one_sided: list[str]):
     if not one_sided:
         return design
     update = {}
-    if any(word in item.lower() for item in one_sided for word in HAIR_WORDS) and design.hair != SAFE_HAIR:
-        update["hair"] = SAFE_HAIR
+    safe_hair = SAFE_SHORT_HAIR if design.person.lower().startswith("a man") else SAFE_HAIR
+    if any(word in item.lower() for item in one_sided for word in HAIR_WORDS) and design.hair != safe_hair:
+        update["hair"] = safe_hair
     if any(not any(word in item.lower() for word in HAIR_WORDS) for item in one_sided) and design.accessories:
         update["accessories"] = ""
     return design.model_copy(update=update) if update else design
@@ -143,8 +147,10 @@ def _design(run_dir, client, detector, config, log, audio_uri, listen_attempts, 
         log(f"Listening with {config.listen.model} ...")
         status.listening("the song")
     step = time.monotonic()
+    person = config.coach.person or draw_person()
+    log(f"Coach: {person}")
     spec = listen_and_design(client, config.listen, audio_uri, profile,
-                             max_attempts=listen_attempts, excerpt_note=excerpt_note)
+                             max_attempts=listen_attempts, excerpt_note=excerpt_note, person=person)
     log(f"Heard: {spec.heard.genre}, {spec.heard.era}; coach: {spec.character.summary} "
         f"({time.monotonic() - step:.1f} s)")
 

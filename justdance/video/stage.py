@@ -79,7 +79,8 @@ def build_prompt(render_dir: Path, song_dir: Path, duration: float) -> str:
     routine = Choreography.model_validate(data)
     try:
         character = json.loads((song_dir / "character.json").read_text(encoding="utf-8"))
-        description = character["character"]["summary"]
+        design = character["character"]
+        description = ", ".join(part.rstrip(".") for part in (design.get("person"), design["summary"]) if part)
     except (OSError, ValueError, KeyError):
         description = "the dancer shown in Image 1"
     return build_video_prompt(routine, load_library(MOVES), description, audio_duration_s=duration)

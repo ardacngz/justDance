@@ -14,7 +14,10 @@ invent one original character whose look fits that specific song.
 Rules for the character:
 - An original character. Never a real person, never "looks like" a singer or
   celebrity, never a character from a film, game, cartoon or brand.
-- An adult.
+- An adult: the person given in the request. Keep their gender, age, skin tone
+  and build exactly. Never change who the dancer is to fit the genre, the
+  singer's voice or the song's cultural origin: anyone can teach any dance.
+  Design clothes, hair and accessories that suit this person and the song.
 - Arms and legs stay visible while dancing: no long coats, capes, wide or long
   skirts, robes, or anything that hides the limbs. Nothing held in the hands.
 - Mirror-symmetric, because left/right moves are made by flipping the video:
@@ -42,6 +45,7 @@ Reply with ONE JSON object and nothing else, in exactly this shape:
     "cultural_style": "... or null"
   },
   "character": {
+    "person": "the given person, as given (you may add face and hair colour)",
     "summary": "one line, under 160 characters",
     "outfit": "every visible garment and the shoes",
     "palette": ["#RRGGBB", "#RRGGBB", "#RRGGBB"],
@@ -56,6 +60,8 @@ The palette has 3 or 4 colours as hex codes.
 
 USER_PROMPT = """\
 Listen to this song and design its coach.
+
+The coach is {person}.
 
 Facts measured from the audio (exact numbers; trust these over your own guess):
 {facts}
@@ -75,13 +81,14 @@ def listen_and_design(
     profile: MusicProfile,
     max_attempts: int = 2,
     excerpt_note: str | None = None,
+    person: str = "an adult dancer",
 ) -> CharacterSpec:
     """One call; on an invalid reply, one retry that includes the error. Then give up.
 
     `excerpt_note` tells the model it hears only part of the song (see excerpt.py).
     """
     facts = profile.as_prompt_facts() + (f"\n- {excerpt_note}" if excerpt_note else "")
-    prompt = USER_PROMPT.format(facts=facts)
+    prompt = USER_PROMPT.format(facts=facts, person=person)
     last_error: SpecError | None = None
 
     if max_attempts < 1:
@@ -102,7 +109,10 @@ def listen_and_design(
             },
         )
         try:
-            return parse_spec(result.get("output", ""))
+            spec = parse_spec(result.get("output", ""))
+            if not spec.character.person:
+                spec.character.person = person
+            return spec
         except SpecError as e:
             last_error = e
 

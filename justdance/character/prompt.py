@@ -14,12 +14,12 @@ POSE_WORDS = {
 }
 
 FRAMING = (
-    "Photo of a single person. Full-body shot of one person from head to feet, the whole body inside the frame "
+    "Photo of a single person, {person}. Full-body shot from head to feet, the whole body inside the frame "
     "with space above the head and below the feet, facing the camera, {pose}. "
     # Symmetric look, described by its details: the words "symmetric" or "mirror" make
     # flux draw two or three copies of the person side by side.
-    "She is alone in the picture. Her hair is centred, pulled back behind the head, nothing over the shoulders; "
-    "the same jewellery on both ears and both wrists, or none; no logos or text on the clothes. "
+    "The person is alone in the picture. The hair is neat and centred with no side parting, short or tied back, "
+    "nothing over the shoulders; the same jewellery on both ears and both wrists, or none; no logos or text on the clothes. "
     "Plain light-grey studio background, even soft studio lighting, sharp focus, "
     "photorealistic, no text, no other people."
 )
@@ -37,6 +37,9 @@ def _look(design: CharacterDesign) -> str:
     ]
     if design.accessories:
         parts.append(f"Accessories: {_clause(design.accessories)}.")
+    else:
+        # otherwise flux tends to add a bracelet or watch on one wrist
+        parts.append("No jewellery: bare wrists, no bracelets, no watch.")
     parts.append(f"Colour palette: {', '.join(design.palette)}.")
     parts.append(f"Attitude: {_clause(design.attitude)}.")
     return " ".join(parts)
@@ -46,12 +49,16 @@ def image_prompt(design: CharacterDesign, pose: str) -> str:
     """Framing first: flux/schnell reads only about the first 256 tokens, and a long design
     pushed the framing out (cropped bodies, club backgrounds). The look follows it."""
     pose_words = POSE_WORDS.get(pose, pose.replace("_", " "))
-    return f"{FRAMING.format(pose=pose_words)} The person is an original dance coach: {_clause(design.summary)}. {_look(design)}"
+    person = _clause(design.person) or "an adult dancer"
+    return (f"{FRAMING.format(person=person, pose=pose_words)} "
+            f"An original dance coach: {_clause(design.summary)}. {_look(design)}")
 
 
 def appearance_prompt(design: CharacterDesign) -> str:
     """One short line the video stage adds to every clip prompt, so the look stays the same."""
-    text = f"the dancer wears {design.outfit}; hair: {design.hair}"
+    text = f"the dancer is {_clause(design.person)} and wears {design.outfit}" if design.person \
+        else f"the dancer wears {design.outfit}"
+    text += f"; hair: {design.hair}"
     if design.accessories:
         text += f"; {design.accessories}"
     return text
