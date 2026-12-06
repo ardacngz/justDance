@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dance Video Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E2A3B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    </div>
+    <h1>Dance Video Generator</h1>
+  </div>
+
+  <section class="group">
+    <div class="label">Song</div>
+    <label id="dropzone" class="dropzone" for="file-input">
+      <div class="icon-tile">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B74D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      </div>
+      <div class="drop-title">Drop an MP3 here</div>
+      <div class="muted small">or <span class="link">browse your files</span></div>
+      <input id="file-input" type="file" accept=".mp3,audio/mpeg">
+    </label>
+    <div id="song-card" class="song-card" hidden>
+      <div class="icon-tile">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B74D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </div>
+      <div class="song-text">
+        <div id="song-name" class="song-name"></div>
+        <div id="song-meta" class="muted small"></div>
+      </div>
+    </div>
+    <button id="replace-btn" class="btn-secondary" type="button" hidden>Replace song</button>
+    <div id="upload-status" class="muted small" role="status"></div>
+  </section>
+
+  <section class="group">
+    <div class="label">Clip</div>
+    <div class="stat-grid">
+      <div class="stat"><div class="muted xsmall">Start</div><div id="stat-start" class="stat-value">–</div></div>
+      <div class="stat"><div class="muted xsmall">End</div><div id="stat-end" class="stat-value">–</div></div>
+      <div class="stat"><div class="muted xsmall">Length</div><div id="stat-length" class="stat-value">–</div></div>
+    </div>
+    <div class="facts">
+      <div><span class="muted">Tempo</span><span id="fact-bpm" class="strong">–</span></div>
+      <div><span class="muted">Beats in clip</span><span id="fact-beats" class="strong">–</span></div>
+      <div><span class="muted">Moves (8 counts each)</span><span id="fact-moves" class="strong">–</span></div>
+    </div>
+    <div id="analysis-note" class="muted small">Upload a song to choose a clip</div>
+  </section>
+
+  <section class="group">
+    <div class="label-row">
+      <div class="label">Exclude body parts</div>
+      <span class="badge">Coming soon</span>
+    </div>
+    <div class="chips" id="chips"></div>
+    <label class="check muted">
+      <input type="checkbox" disabled>
+      Seated moves only
+    </label>
+  </section>
+
+  <section class="group">
+    <div class="label">Recent runs</div>
+    <div id="recent" class="recent"><div class="muted small">No songs yet</div></div>
+  </section>
+
+  <div class="generate">
+    <button id="generate-btn" class="btn-primary" type="button" disabled>Generate dance video</button>
+    <div id="generate-note" class="muted small center">Runs locally. No account needed.</div>
+  </div>
+</aside>
+
+<main class="preview">
+  <div class="preview-head">
+    <h2>Preview</h2>
+    <span id="preview-status" class="muted small">Not generated yet</span>
+  </div>
+
+  <div id="stage" class="stage">
+    <div id="stage-empty" class="stage-empty">
+      <div class="play-circle"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="#9C86E8"><path d="M8 5v14l11-7z"/></svg></div>
+      <div class="stage-title">Your dance video will appear here</div>
+      <div id="stage-hint" class="muted small">Start by uploading a song on the left</div>
+    </div>
+    <div id="stage-progress" class="stage-progress" hidden>
+      <div class="coach-col">
+        <div id="coach-box" class="coach-box">coach.png from the coach stage</div>
+        <div class="muted small">This song's coach</div>
+      </div>
+      <ol id="steps" class="steps"></ol>
+    </div>
+    <video id="stage-video" class="stage-video" controls hidden></video>
+  </div>
+
+  <section class="trimmer" aria-label="Trim the song">
+    <div class="trim-bar">
+      <button id="play-btn" class="play-btn" type="button" aria-label="Play selection" disabled>
+        <svg id="play-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#2E2A3B"><path d="M7 4v16l13-8z"/></svg>
+      </button>
+      <div class="time"><span id="time-now" class="strong">0:00.0</span><span class="muted"> / </span><span id="time-total" class="muted">0:00.0</span></div>
+      <div class="spacer"></div>
+      <label class="check">
+        <input id="snap" type="checkbox" checked>
+        Snap to 8 counts
+      </label>
+      <button id="reset-btn" class="btn-ghost" type="button" disabled>Reset</button>
+    </div>
+
+    <div id="ticks" class="ticks"></div>
+    <div id="track" class="track">
+      <canvas id="wave" class="wave"></canvas>
+      <div id="dim-left" class="dim dim-left" hidden></div>
+      <div id="dim-right" class="dim dim-right" hidden></div>
+      <div id="frame" class="frame" hidden>
+        <button id="handle-start" class="handle handle-start" type="button" aria-label="Trim start: drag, or use the arrow keys">
+          <svg aria-hidden="true" width="10" height="14" viewBox="0 0 10 14" fill="none" stroke="#2E2A3B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2L2 7l5 5"/></svg>
+        </button>
+        <button id="handle-end" class="handle handle-end" type="button" aria-label="Trim end: drag, or use the arrow keys">
+          <svg aria-hidden="true" width="10" height="14" viewBox="0 0 10 14" fill="none" stroke="#2E2A3B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2l5 5-5 5"/></svg>
+        </button>
+      </div>
+      <div id="playhead" class="playhead" aria-hidden="true" hidden></div>
+      <div id="track-empty" class="track-empty">The song's waveform appears here, with handles to trim it</div>
+    </div>
+
+    <div class="trim-foot">
+      <span>Selection <span id="sel-range" class="accent strong">–</span></span>
+      <span id="trim-hint" class="muted">Drag the handles to trim. The video follows this part of the song.</span>
+    </div>
+  </section>
+</main>
+
+</div>
+<audio id="audio" preload="auto"></audio>
+<script src="/app.js"></script>
+</body>
+</html>
