@@ -49,6 +49,17 @@ python -m justdance refine runs/my-song/analysis.json \
 
 The refiner can select only canonical movement IDs. The program checks every phrase for exact beat coverage, allowed duration, difficulty, posture, source-grid timing and defined pose transitions. All timestamps and movement semantics are rebuilt locally. Invalid proposals are rejected and the deterministic baseline remains available. Library suggestions are recorded separately and never applied. The prompt is versioned at `prompts/choreography_refiner.txt`.
 
+## Compare strategies on the same clip
+
+Prepare a timestamped, non-overwriting comparison folder without sending Gemini requests:
+
+```bash
+python -m justdance compare runs/my-song/analysis.json \
+  --audio runs/my-song/input.wav --difficulty easy --seed 42
+```
+
+This saves the shared baseline, both sanitized request payloads, and a side-by-side `comparison.md` with beat ranges, movement transitions, repetitions, model rationale fields, latency and token-based cost estimates when available. To submit one Gemini Text and one Gemini Audio request using that same baseline, add `--run`. Each invocation gets a new folder under `runs/<song>/comparisons/`; those potentially private experiment outputs are git-ignored.
+
 Outputs are written alongside the analysis by default: `choreography_baseline.json`, final `choreography.json`, `choreography_refinement_response.json`, metadata, timeline PNG and text summary. Dry-run writes only the deterministic baseline and describes the would-be request without contacting Gemini.
 
 ## Limitations

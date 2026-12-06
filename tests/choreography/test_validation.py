@@ -41,6 +41,22 @@ def test_canonical_planner_uses_exact_grid_and_partial_hold():
     assert len(first.phrases[-1].moves) == 0
 
 
+def test_short_pickup_and_incomplete_tail_are_holds_not_invented_moves():
+    analysis = Analysis.model_validate(analysis_data(n_beats=13, pickup=True))
+    library = load_library(ROOT / "moves.json")
+    mapping = load_mapping(ROOT / "assets/choreography/mapping_rules.json")
+    result = plan_choreography(analysis, library, mapping, seed=42)
+    pickup = result.phrases[0]
+    full = result.phrases[1]
+    tail = result.phrases[-1]
+    assert pickup.is_pickup and (pickup.start_beat, pickup.end_beat) == (0, 2)
+    assert not pickup.moves and [(h.start_beat, h.end_beat) for h in pickup.holds] == [(0, 2)]
+    assert len(full.moves) == 1 and full.moves[0].duration_beats == 8
+    assert not tail.moves and [(h.start_beat, h.end_beat) for h in tail.holds] == [(10, 13)]
+    assert all(m.duration_beats == library.by_id()[m.move_id].counts == 8
+               for p in result.phrases for m in p.moves)
+
+
 def test_optional_energy_is_not_required():
     analysis = Analysis.model_validate(analysis_data(optional=True))
     out = plan_choreography(analysis, load_library(ROOT / "moves.json"),

@@ -28,6 +28,9 @@ The JSON evaluation report includes beat coverage, gaps/overlaps, beat-grid time
 python -m justdance choreograph runs/song/analysis.json --audio runs/song/input.wav --difficulty easy --seed 42
 python -m justdance refine runs/song/analysis.json --audio runs/song/input.wav --mode llm-text
 python -m justdance refine runs/song/analysis.json --audio runs/song/input.wav --mode llm-audio --run
+python -m justdance compare runs/song/analysis.json --audio runs/song/input.wav --difficulty easy --seed 42
 ```
 
 Install `requirements.txt`; configure `GEMINI_API_KEY` and optional `GEMINI_MODEL` in the ignored `.env` file. The refiner dry-run does not make network requests. Keep input audio, credentials and generated outputs private.
+
+The comparison command writes one uniquely timestamped directory per invocation and computes the baseline once. Both Gemini strategies receive the exact same baseline, seed, analysis, and canonical library. Dry-run prepares all strategy folders and a Markdown comparison without calling the model. Add `--run` to submit one request for each Gemini mode. Per-strategy request/response, choreography, metadata, failures, and the combined comparison are kept separate. Reported cost is an estimate from returned token usage and current standard rates; requests without usage data show `n/a`.

@@ -94,6 +94,18 @@ def _refine(args):
     print(f"Final choreography: {output}\nBaseline: {baseline_path}\nRaw structured response: {raw_path}\nMetadata: {metadata_path}\nStructural validation: {refined.validation['structural_validation']}")
 
 
+def _compare(args):
+    from justdance.choreography.comparison import run_comparison
+    run_dir = run_comparison(
+        args.analysis, args.audio, library_path=args.library, mapping_path=args.mapping,
+        output_root=args.output_root, difficulty=args.difficulty, seed=args.seed,
+        max_phrases=args.max_phrases, model=args.model,
+        max_output_tokens=args.max_output_tokens, run_models=args.run,
+    )
+    print(f"Comparison directory: {run_dir}\nReport: {run_dir / 'comparison.md'}\n"
+          f"Status: {'Gemini requests submitted' if args.run else 'dry-run; no Gemini requests sent'}")
+
+
 def _positive_int(value):
     number = int(value)
     if number < 1:
@@ -127,6 +139,18 @@ def main(argv=None):
     refine.add_argument("--output", type=Path)
     refine.add_argument("--max-output-tokens", type=_positive_int, default=4096)
     refine.add_argument("--run", action="store_true", help="submit one Gemini request")
+    compare = commands.add_parser("compare", help="prepare or run rule/text/audio strategies on the same clip")
+    compare.add_argument("analysis", type=Path)
+    compare.add_argument("--audio", type=Path, required=True)
+    compare.add_argument("--difficulty", choices=["easy", "medium", "hard"], default="easy")
+    compare.add_argument("--seed", type=int, default=42)
+    compare.add_argument("--max-phrases", type=_positive_int)
+    compare.add_argument("--library", type=Path, default=Path("moves.json"))
+    compare.add_argument("--mapping", type=Path, default=Path("assets/choreography/mapping_rules.json"))
+    compare.add_argument("--output-root", type=Path)
+    compare.add_argument("--model")
+    compare.add_argument("--max-output-tokens", type=_positive_int, default=4096)
+    compare.add_argument("--run", action="store_true", help="submit one text and one audio Gemini request")
     args = parser.parse_args(argv)
     if args.command == "choreograph":
         try:
@@ -136,5 +160,10 @@ def main(argv=None):
     elif args.command == "refine":
         try:
             _refine(args)
+        except (ValueError, OSError, ImportError, RuntimeError) as exc:
+            parser.error(str(exc))
+    elif args.command == "compare":
+        try:
+            _compare(args)
         except (ValueError, OSError, ImportError, RuntimeError) as exc:
             parser.error(str(exc))
