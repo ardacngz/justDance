@@ -3,7 +3,7 @@
 One original coach per song, designed from the song itself. Plan: [PLAN.md](PLAN.md).
 
 **Reads** `runs/<song-id>/analysis.json` and `input.wav` (from the analysis stage)
-**Writes** `runs/<song-id>/coach.png` and `character.json` (for the video stage), plus every image tried in `coach_candidates/` with its check results in `scores.json`
+**Writes** `runs/<song-id>/coach.png` and `character.json` (for the video stage), plus every image tried in `coach_candidates/` with its check results in `scores.json`. While it works it keeps `coach_status.json` up to date (step, message, progress 0–1, image round, candidates checked and passed, error), which the website shows under "Design the coach"; format in `justdance/character/status.py`
 
 ## Run
 

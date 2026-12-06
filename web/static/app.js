@@ -530,8 +530,10 @@ function since(ms) {
 
 // The latest moment anything happened in this render: its creation, or a stage
 // starting or finishing. Read from render.json, so it survives a page reload.
-function lastActivity(r) {
+function lastActivity(r, song) {
   const times = [Date.parse(r.created_at)];
+  const cs = song?.coach_status;
+  if (cs?.updated_at) times.push(Date.parse(cs.updated_at));
   Object.values(r.stages || {}).forEach((s) => {
     ["started_at", "finished_at", "updated_at"].forEach((k) => s?.[k] && times.push(Date.parse(s[k])));
   });
@@ -549,8 +551,7 @@ function progressSteps(r, song) {
       detail: `${fmt(r.trim.start_s)} – ${fmt(r.trim.end_s)} · beats ${r.trim.start_beat}–${r.trim.end_beat}` },
     { name: "Analyse the beat", doing: "Analysing the beat", status: "done",
       detail: `${Math.round(state.analysis.bpm)} BPM · ${n} beats · ${plural(moves, "move")}` },
-    { name: "Design the coach", doing: "Designing the coach", status: song.coach_url ? "done" : "waiting",
-      detail: "An original dancer that fits the song" },
+    coachStep(song),
     { name: "Write the routine", doing: "Writing the routine", status: st("routine"), error: stage("routine").error,
       detail: `Picking ${plural(moves, "move")} from the dictionary` },
     { name: "Generate the clips", doing: "Generating the clips", status: st("video"), error: stage("video").error,
@@ -558,6 +559,25 @@ function progressSteps(r, song) {
     { name: "Assemble the video", doing: "Assembling the video", status: st("assembly"), error: stage("assembly").error,
       detail: "Joining the clips and adding the song" },
   ];
+}
+
+// The coach step, from coach_status.json (written by the coach stage as it works)
+// and coach.png. A failed re-design keeps the coach that was already there.
+function coachStep(song) {
+  const cs = song.coach_status;
+  const step = { name: "Design the coach", doing: "Designing the coach", detail: "An original dancer that fits the song" };
+  if (cs?.status === "running") {
+    return { ...step, status: "running", detail: cs.message || step.detail, fraction: cs.progress ?? 0 };
+  }
+  if (cs?.status === "failed" && !song.coach_url) {
+    return { ...step, status: "failed", error: cs.error || cs.message };
+  }
+  if (song.coach_url) {
+    const detail = cs?.status === "failed" ? `A new design failed (${cs.error}); keeping the current coach`
+      : cs?.message && cs.message !== "Coach ready" ? cs.message : step.detail;
+    return { ...step, status: "done", detail };
+  }
+  return { ...step, status: "waiting" };
 }
 
 function clipFraction(r, total) {
@@ -579,7 +599,7 @@ function drawProgress() {
   const failedAt = steps.findIndex((s) => s.status === "failed");
   const current = failedAt >= 0 ? failedAt : steps.findIndex((s) => s.status !== "done");
   const doneCount = steps.filter((s) => s.status === "done").length;
-  const idle = Date.now() - lastActivity(r);
+  const idle = Date.now() - lastActivity(r, song);
   const stalled = current >= 0 && steps[current].status === "waiting" && idle > STALL_MS;
 
   // Overall bar: whole steps done, plus part of the current one.
@@ -641,13 +661,20 @@ function drawProgress() {
     : current < 0 ? "Video ready"
     : `Generating · step ${current + 1} of ${total}`;
 
+  // Show the coach; a new design gets a new URL so the browser does not keep the old image.
   const coach = $("coach-box");
-  if (song.coach_url && !coach.querySelector("img")) {
-    coach.innerHTML = "";
-    const img = document.createElement("img");
-    img.src = song.coach_url;
-    img.alt = "The coach for this song";
-    coach.appendChild(img);
+  if (song.coach_url) {
+    const src = `${song.coach_url}?v=${encodeURIComponent(song.coach_status?.finished_at || "")}`;
+    let img = coach.querySelector("img");
+    if (!img) {
+      coach.innerHTML = "";
+      img = document.createElement("img");
+      img.alt = "The coach for this song";
+      coach.appendChild(img);
+    }
+    if (img.getAttribute("src") !== src) img.src = src;
+  } else if (song.coach_status?.status === "running" && !coach.querySelector(".coach-wait")) {
+    coach.innerHTML = '<div class="coach-wait"><span class="spinner"></span><span>Designing the coach…</span></div>';
   }
 
   if (r.stages?.assembly?.status === "done") {
@@ -696,11 +723,13 @@ function recentRow(s) {
   const a = s.analysis?.status || "waiting";
   const renders = s.renders || [];
   const ready = renders.filter((r) => r.stages?.assembly?.status === "done").length;
+  const coachBusy = s.coach_status?.status === "running";
   const meta = a === "failed" ? "analysis failed"
     : a !== "done" ? "analysing the beat…"
+    : coachBusy ? "designing the coach…"
     : renders.length ? `${renders.length} trim${renders.length > 1 ? "s" : ""}${ready ? ` · ${ready} video${ready > 1 ? "s" : ""} ready` : ""}`
     : "ready to trim";
-  const dot = a === "failed" ? "failed" : a !== "done" ? "running" : ready ? "done" : "";
+  const dot = a === "failed" ? "failed" : a !== "done" || coachBusy ? "running" : ready ? "done" : "";
   btn.innerHTML = `<span class="dot ${dot}"></span><span class="text"><span class="name"></span><span class="meta"></span></span>`;
   btn.querySelector(".name").textContent = s.name;
   btn.querySelector(".meta").textContent = meta;

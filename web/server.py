@@ -46,6 +46,10 @@ RENDER_FILE = "render.json"
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,120}$")
 RENDER_STAGES = ("routine", "video", "assembly")
+# Written by the coach stage (justdance/character/status.py) while it works.
+COACH_STATUS_FILE = "coach_status.json"
+# A coach run that has not updated its status for this long is treated as dead.
+COACH_STALE_S = 10 * 60
 # Longest trim a video is made from, in seconds (the page enforces it too).
 MAX_TRIM_S = 15.0
 
@@ -146,6 +150,7 @@ class Store:
         song = read_json(folder / SONG_FILE) or {"song_id": sid, "name": SOURCE_NAME, "analysis": {"status": "waiting"}}
         song["source_url"] = f"/files/{sid}/{SOURCE_NAME}"
         song["coach_url"] = f"/files/{sid}/coach.png" if (folder / "coach.png").exists() else None
+        song["coach_status"] = read_json(folder / COACH_STATUS_FILE)
         song["analysis_summary"] = summarize_analysis(read_json(folder / ANALYSIS_FILE))
         song["renders"] = self.renders(sid)
         return song
@@ -160,6 +165,7 @@ class Store:
                 "song_id": d.name,
                 "name": song.get("name", SOURCE_NAME),
                 "analysis": song.get("analysis", {}),
+                "coach_status": read_json(d / COACH_STATUS_FILE),
                 "renders": self.renders(d.name),
             })
         return out
@@ -179,6 +185,8 @@ class Store:
             song = read_json(folder / SONG_FILE) or {}
             if song.get("analysis", {}).get("status") == "running":
                 raise RuntimeError("the beat analysis is still running; delete the song when it is done")
+            if coach_is_running(read_json(folder / COACH_STATUS_FILE)):
+                raise RuntimeError("the coach is still being designed; delete the song when it is done")
             for render in self.renders(sid):
                 if any((stage or {}).get("status") == "running" for stage in render.get("stages", {}).values()):
                     raise RuntimeError("a video of this song is still being made; delete the song when it is done")
@@ -241,6 +249,16 @@ class Store:
         if folder.resolve() not in path.parents or not path.is_file():
             return None
         return path
+
+
+def coach_is_running(status: dict | None) -> bool:
+    if not status or status.get("status") != "running":
+        return False
+    try:
+        updated = datetime.fromisoformat(status["updated_at"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return (datetime.now(timezone.utc) - updated).total_seconds() < COACH_STALE_S
 
 
 def with_video_url(render: dict, sid: str) -> dict:

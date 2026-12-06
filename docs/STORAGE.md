@@ -19,6 +19,7 @@ runs/
     coach.png                    coach stage, as in PR #3
     character.json
     coach_candidates/            every coach image tried, with scores.json
+    coach_status.json            where the coach stage is right now (website progress)
     clips/                       one clip per move, made at this song's tempo with this song's coach
       016.mp4                    move 16, generated
       017.mp4                    move 17, the mirror of 016
@@ -41,7 +42,7 @@ runs/
 | --- | --- | --- |
 | Website upload | the MP3 | `<song-id>/source.mp3` |
 | Analysis (Arda) | `source.mp3` | `input.wav`, `beats.json`, `grid.json`, `analysis.json`, debug files |
-| Coach (Ahmet) | `analysis.json`, `input.wav` | `coach.png`, `character.json`, `coach_candidates/` |
+| Coach (Ahmet) | `analysis.json`, `input.wav` | `coach.png`, `character.json`, `coach_candidates/`, `coach_status.json` |
 | Routine (İrem) | `analysis.json`, the trim in `render.json`, `moves.json` | `renders/<render-id>/routine.json` |
 | Video (Tuna) | `routine.json`, `coach.png`, `moves.json` | `clips/<id>.mp4`, only for moves not already in `clips/` |
 | Assembly (Ahmet) | `routine.json`, `clips/`, `input.wav` | `renders/<render-id>/just_dance.mp4` |

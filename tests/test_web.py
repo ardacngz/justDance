@@ -191,3 +191,31 @@ def test_delete_rejects_bad_ids(site):
         status, _, _ = call(f"{base}/api/songs/{sid}", "DELETE")
         assert status == 404
     assert (runs / "keep-me").exists() and runs.exists()
+
+
+def test_song_reports_the_coach_status_and_delete_waits_for_it(site):
+    from datetime import datetime, timedelta, timezone
+
+    base, runs = site
+    _, song = upload(base)
+    sid = song["song_id"]
+    wait_for_analysis(base, sid)
+    status_path = runs / sid / "coach_status.json"
+
+    def write_status(minutes_ago):
+        updated = (datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)).isoformat(timespec="seconds")
+        status_path.write_text(json.dumps({"status": "running", "step": "checking", "progress": 0.5,
+                                           "message": "Checking image 2 of 3", "updated_at": updated}))
+
+    write_status(0)
+    _, raw, _ = call(f"{base}/api/songs/{sid}")
+    assert json.loads(raw)["coach_status"]["message"] == "Checking image 2 of 3"
+    _, raw, _ = call(f"{base}/api/songs")
+    assert json.loads(raw)[0]["coach_status"]["status"] == "running"
+
+    status, raw, _ = call(f"{base}/api/songs/{sid}", "DELETE")
+    assert status == 409 and "coach" in json.loads(raw)["error"]
+
+    write_status(30)  # a run that stopped writing long ago is not blocking
+    status, _, _ = call(f"{base}/api/songs/{sid}", "DELETE")
+    assert status == 200

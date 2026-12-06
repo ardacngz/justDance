@@ -3,6 +3,7 @@
 Reads  runs/<song_slug>/analysis.json and input.wav   (from Arda's stage)
 Writes runs/<song_slug>/coach.png, character.json     (for Tuna's stage)
        runs/<song_slug>/coach_candidates/             (every image tried, for debugging)
+       runs/<song_slug>/coach_status.json             (progress, for the website; see status.py)
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from .generate import Candidate, generate_candidates
 from .listen import listen_and_design
 from .profile import build_profile
 from .prompt import appearance_prompt, image_prompt
+from .status import CoachStatus
 
 ANALYSIS_FILE = "analysis.json"
 AUDIO_FILE = "input.wav"
@@ -69,6 +71,19 @@ def run_character_stage(
             log(f"Using the existing coach for {analysis.song.slug} (pass --reroll for a new one).")
             return cached
 
+    status = CoachStatus(run_dir, config.image.max_rounds)
+    try:
+        return _design(run_dir, client, detector, config, log, audio_uri, listen_attempts, analysis, status)
+    except KeyboardInterrupt:
+        status.failed("Stopped before the coach was finished")
+        raise
+    except BaseException as e:
+        status.failed(str(e) or type(e).__name__)
+        raise
+
+
+def _design(run_dir, client, detector, config, log, audio_uri, listen_attempts, analysis, status) -> CharacterFile:
+    audio_path = run_dir / AUDIO_FILE
     started = time.monotonic()
 
     # Step 1: music profile
@@ -87,8 +102,10 @@ def run_character_stage(
             heard = (f"a {excerpt.duration_s:.0f} s excerpt ({excerpt.start_s:.1f}-{excerpt.end_s:.1f} s, "
                      f"loudest by {excerpt.source})")
         log(f"Listening to {heard} with {config.listen.model} ...")
+        status.listening("the whole song" if excerpt is None else "an excerpt of the song")
     else:
         log(f"Listening with {config.listen.model} ...")
+        status.listening("the song")
     step = time.monotonic()
     spec = listen_and_design(client, config.listen, audio_uri, profile,
                              max_attempts=listen_attempts, excerpt_note=excerpt_note)
@@ -109,12 +126,15 @@ def run_character_stage(
         log(f"Generating {config.image.num_candidates} image(s) with {config.image.endpoint}, "
             f"round {round_index + 1} ...")
         step = time.monotonic()
-        round_scored = [
-            (candidate, assess_image(candidate.path, detector, config.checks))
-            for candidate in generate_candidates(client, config.image, prompt, candidates_dir, round_index)
-        ]
+        status.generating(round_index, config.image.num_candidates)
+        candidates = generate_candidates(client, config.image, prompt, candidates_dir, round_index)
+        round_scored = []
+        for index, candidate in enumerate(candidates):
+            status.checking(round_index, index, len(candidates), sum(a.checks.passed for _, a in round_scored))
+            round_scored.append((candidate, assess_image(candidate.path, detector, config.checks)))
         scored.extend(round_scored)
         passing = [pair for pair in round_scored if pair[1].checks.passed]
+        status.round_checked(round_index, len(round_scored), len(passing))
         log(f"  {len(passing)} of {len(round_scored)} passed the checks ({time.monotonic() - step:.1f} s)")
         if passing:
             best = max(passing, key=lambda pair: pair[1].stance)
@@ -127,6 +147,7 @@ def run_character_stage(
         warnings.append(f"no candidate passed every image check; kept the best one (failed: {', '.join(failed)})")
         log("Warning: " + warnings[-1])
 
+    status.saving()
     chosen, assessment = best
     checks = assessment.checks
     log(f"Kept {chosen.path.name} (stance {assessment.stance:.2f})")
@@ -164,5 +185,6 @@ def run_character_stage(
         provenance=Provenance(audio_model=config.listen.model, analysis_schema=analysis.schema_version),
     )
     (run_dir / CHARACTER_FILE).write_text(character.model_dump_json(indent=2), encoding="utf-8")
+    status.done("Coach ready, but no image passed every check" if warnings else None)
     log(f"Wrote {run_dir / COACH_FILE} and {run_dir / CHARACTER_FILE} (total {time.monotonic() - started:.1f} s)")
     return character
