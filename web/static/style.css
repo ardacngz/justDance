@@ -119,18 +119,50 @@ button { font-family: inherit; }
 .coach-col { width: 200px; flex: none; display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .coach-box { width: 200px; height: 280px; max-height: calc(100vh - 480px); min-height: 120px; border-radius: 14px; background: #FFFFFF; border: 1px dashed #DDD6EE; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: var(--muted); padding: 16px; overflow: hidden; }
 .coach-box img { width: 100%; height: 100%; object-fit: contain; }
-.steps { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.step { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; }
-.step.running { background: #FFFFFF; }
-.step .mark { width: 28px; height: 28px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; background: #E7E2F1; color: var(--muted); }
+.progress-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.progress-head { display: flex; flex-direction: column; gap: 4px; }
+.progress-title { font-size: 20px; font-weight: 800; color: var(--text); }
+.progress-bar { height: 10px; border-radius: 999px; background: #E2DCF0; overflow: hidden; }
+.progress-fill { height: 100%; width: 3%; border-radius: 999px; background: var(--bar-on); transition: width .6s ease; }
+.progress-bar.active .progress-fill {
+  background-image: linear-gradient(45deg, rgba(255,255,255,.28) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.28) 50%, rgba(255,255,255,.28) 75%, transparent 75%);
+  background-size: 20px 20px; animation: stripes 1s linear infinite;
+}
+.progress-bar.failed .progress-fill { background: #E58A8A; }
+@keyframes stripes { to { background-position: 20px 0; } }
+
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.step { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 14px; }
+.step.running, .step.next, .step.failed { background: #FFFFFF; box-shadow: 0 2px 10px rgba(110, 90, 180, 0.07); }
+.step .mark { position: relative; width: 28px; height: 28px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; background: #E7E2F1; color: var(--muted); }
 .step.done .mark { background: var(--mint); color: var(--mint-ink); }
-.step.running .mark { background: var(--sky); color: var(--sky-ink); }
+.step.running .mark { background: var(--sky); }
+.step.running .mark::after { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--sky-ink); border-right-color: transparent; animation: spin .8s linear infinite; }
+.step.next .mark { background: var(--lilac-soft); color: var(--lilac-ink); }
+.step.next .mark::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--lilac); animation: pulse 1.6s ease-out infinite; }
 .step.failed .mark { background: #FBE0E0; color: #9B2C2C; }
-.step .body { flex: 1; min-width: 0; }
-.step .name { display: block; font-size: 15px; font-weight: 700; }
-.step.waiting .name { color: var(--muted); }
-.step .detail { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
-.step .status { font-size: 12px; color: var(--muted); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { from { opacity: .9; transform: scale(.9); } to { opacity: 0; transform: scale(1.35); } }
+
+.step .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.step .name { font-size: 15px; font-weight: 700; }
+.step.queued .name { color: var(--muted); font-weight: 600; }
+.step .detail { font-size: 12px; color: var(--muted); }
+.step.failed .detail { color: #9B2C2C; }
+.step .note { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--peach); color: var(--peach-ink); font-size: 12px; line-height: 1.4; }
+.mini-bar { margin-top: 6px; height: 6px; border-radius: 999px; background: #E2DCF0; overflow: hidden; }
+.mini-bar span { display: block; height: 100%; background: var(--sky-ink); border-radius: 999px; transition: width .6s ease; }
+
+.step .pill { flex: none; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: var(--muted); }
+.step.done .pill { background: var(--mint); color: var(--mint-ink); }
+.step.running .pill { background: var(--sky); color: var(--sky-ink); }
+.step.next .pill { background: var(--lilac-soft); color: var(--lilac-ink); }
+.step.failed .pill { background: #FBE0E0; color: #9B2C2C; }
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar.active .progress-fill, .step.running .mark::after, .step.next .mark::before { animation: none; }
+  .progress-fill, .mini-bar span { transition: none; }
+}
 
 .trimmer { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 18px 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
 .trim-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }

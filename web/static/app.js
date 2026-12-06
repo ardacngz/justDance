@@ -5,6 +5,8 @@
 const $ = (id) => document.getElementById(id);
 const BODY_PARTS = ["Head", "Shoulders", "Left arm", "Right arm", "Hands", "Torso", "Hips", "Left leg", "Right leg"];
 const MIN_FREE_SELECTION_S = 1;
+// Longest clip the video can be made from (the server checks it too).
+const MAX_SELECTION_S = 15;
 
 const state = {
   song: null,          // song from the server
@@ -18,6 +20,7 @@ const state = {
   view: "trim",        // "trim", "progress" or "video"
   pollSong: null,
   pollRender: null,
+  tickRender: null,
   playing: false,
 };
 
@@ -137,7 +140,7 @@ function setSong(song, buffer, size) {
   state.audioBuffer = buffer;
   state.duration = buffer.duration;
   state.start = 0;
-  state.end = buffer.duration;
+  state.end = Math.min(buffer.duration, MAX_SELECTION_S);
   state.render = null;
   setAnalysis(song.analysis_summary);
 
@@ -166,10 +169,7 @@ function setAnalysis(summary) {
     state.bounds = c8.map((c) => ({ time: c.start_time, beat: c.start_beat }));
     const last = c8[c8.length - 1];
     if (last) state.bounds.push({ time: last.end_time, beat: last.end_beat });
-    if (snapOn()) {
-      state.start = state.bounds[0].time;
-      state.end = state.bounds[state.bounds.length - 1].time;
-    }
+    if (snapOn()) selectFirstClip();
   }
   updateStats();
 }
@@ -273,6 +273,7 @@ function updateStats() {
   $("stat-start").textContent = has ? fmt(state.start) : "–";
   $("stat-end").textContent = has ? fmt(state.end) : "–";
   $("stat-length").textContent = has ? `${(state.end - state.start).toFixed(1)} s` : "–";
+  $("stat-max").textContent = `of ${MAX_SELECTION_S} s max`;
   $("sel-range").textContent = has ? `${fmt(state.start)} – ${fmt(state.end)}` : "–";
 
   const note = $("analysis-note");
@@ -302,8 +303,8 @@ function updateStats() {
   $("trim-hint").textContent = state.view === "progress" ? "The trim is locked while the video is generating."
     : state.view === "video" ? "Video ready. Press \u201cBack to trimming\u201d to try another part."
     : snapOn()
-    ? "Drag the handles to trim. They snap to whole 8-counts."
-    : "Drag the handles to trim. The video follows this part of the song.";
+    ? `Drag the handles to pick up to ${MAX_SELECTION_S} seconds. They snap to whole 8-counts.`
+    : `Drag the handles to pick up to ${MAX_SELECTION_S} seconds. The video follows this part of the song.`;
 }
 
 // ---------- trimming ----------
@@ -314,16 +315,55 @@ function timeAt(clientX) {
   return frac * state.duration;
 }
 
+// The longest selection from the start of the song, snapped if snapping is on.
+function selectFirstClip() {
+  if (snapOn()) {
+    state.start = state.bounds[0].time;
+    state.end = state.bounds[lastBoundWithin(0, 1)].time;
+  } else {
+    state.start = 0;
+    state.end = Math.min(state.duration, MAX_SELECTION_S);
+  }
+}
+
+// Furthest boundary index after `from` that keeps the selection within the limit
+// (at least one 8-count, even if a single 8-count is longer than the limit).
+function lastBoundWithin(from, dir) {
+  let i = from + dir;
+  while (state.bounds[i + dir] && Math.abs(state.bounds[i + dir].time - state.bounds[from].time) <= MAX_SELECTION_S + 0.01) i += dir;
+  return Math.min(state.bounds.length - 1, Math.max(0, i));
+}
+
+// Move one edge. If it crosses the other edge, the selection slides along and
+// keeps its length; if it gets longer than the limit, the other edge follows.
 function setEdge(which, t) {
   if (snapOn()) {
+    const last = state.bounds.length - 1;
     const i = nearestBoundIndex(t);
-    const si = nearestBoundIndex(state.start), ei = nearestBoundIndex(state.end);
-    if (which === "start") state.start = state.bounds[Math.min(i, ei - 1)].time;
-    else state.end = state.bounds[Math.max(i, si + 1)].time;
-  } else if (which === "start") {
-    state.start = Math.max(0, Math.min(t, state.end - MIN_FREE_SELECTION_S));
+    let si = nearestBoundIndex(state.start), ei = nearestBoundIndex(state.end);
+    const span = Math.max(1, ei - si);
+    if (which === "start") {
+      si = Math.min(i, last - 1);
+      if (ei <= si) ei = Math.min(last, si + span);
+      ei = Math.max(si + 1, Math.min(ei, lastBoundWithin(si, 1)));
+    } else {
+      ei = Math.max(i, 1);
+      if (si >= ei) si = Math.max(0, ei - span);
+      si = Math.min(ei - 1, Math.max(si, lastBoundWithin(ei, -1)));
+    }
+    state.start = state.bounds[si].time;
+    state.end = state.bounds[ei].time;
   } else {
-    state.end = Math.min(state.duration, Math.max(t, state.start + MIN_FREE_SELECTION_S));
+    const span = Math.max(MIN_FREE_SELECTION_S, state.end - state.start);
+    if (which === "start") {
+      state.start = Math.max(0, Math.min(t, state.duration - MIN_FREE_SELECTION_S));
+      if (state.end < state.start + MIN_FREE_SELECTION_S) state.end = state.start + span;
+      state.end = Math.min(state.duration, state.end, state.start + MAX_SELECTION_S);
+    } else {
+      state.end = Math.min(state.duration, Math.max(t, MIN_FREE_SELECTION_S));
+      if (state.start > state.end - MIN_FREE_SELECTION_S) state.start = state.end - span;
+      state.start = Math.max(0, state.start, state.end - MAX_SELECTION_S);
+    }
   }
   layout();
 }
@@ -437,11 +477,15 @@ function openProgress() {
   drawProgress();
   clearInterval(state.pollRender);
   state.pollRender = setInterval(pollRender, 3000);
+  // Redraw every second so the elapsed times count up between polls.
+  clearInterval(state.tickRender);
+  state.tickRender = setInterval(() => state.render && drawProgress(), 1000);
 }
 
 function closeProgress() {
   state.view = "trim";
   clearInterval(state.pollRender);
+  clearInterval(state.tickRender);
   $("stage-progress").hidden = true;
   $("stage-video").hidden = true;
   $("stage-empty").hidden = false;
@@ -465,34 +509,137 @@ async function pollRender() {
   } catch (_) { /* keep trying */ }
 }
 
+// How long a step may sit still before the page says so.
+const STALL_MS = 2 * 60 * 1000;
+
+const STATUS_LABEL = {
+  done: "Done",
+  running: "In progress",
+  failed: "Failed",
+  next: "Up next",
+  queued: "Queued",
+};
+
+function since(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
+// The latest moment anything happened in this render: its creation, or a stage
+// starting or finishing. Read from render.json, so it survives a page reload.
+function lastActivity(r) {
+  const times = [Date.parse(r.created_at)];
+  Object.values(r.stages || {}).forEach((s) => {
+    ["started_at", "finished_at", "updated_at"].forEach((k) => s?.[k] && times.push(Date.parse(s[k])));
+  });
+  const valid = times.filter((t) => !Number.isNaN(t));
+  return valid.length ? Math.max(...valid) : Date.now();
+}
+
+function progressSteps(r, song) {
+  const n = r.trim.end_beat - r.trim.start_beat;
+  const moves = Math.floor(n / 8);
+  const stage = (key) => r.stages?.[key] || {};
+  const st = (key) => stage(key).status || "waiting";
+  return [
+    { name: "Trim the song", doing: "Trimming the song", status: "done",
+      detail: `${fmt(r.trim.start_s)} – ${fmt(r.trim.end_s)} · beats ${r.trim.start_beat}–${r.trim.end_beat}` },
+    { name: "Analyse the beat", doing: "Analysing the beat", status: "done",
+      detail: `${Math.round(state.analysis.bpm)} BPM · ${n} beats · ${plural(moves, "move")}` },
+    { name: "Design the coach", doing: "Designing the coach", status: song.coach_url ? "done" : "waiting",
+      detail: "An original dancer that fits the song" },
+    { name: "Write the routine", doing: "Writing the routine", status: st("routine"), error: stage("routine").error,
+      detail: `Picking ${plural(moves, "move")} from the dictionary` },
+    { name: "Generate the clips", doing: "Generating the clips", status: st("video"), error: stage("video").error,
+      detail: clipDetail(r, moves), fraction: clipFraction(r, moves) },
+    { name: "Assemble the video", doing: "Assembling the video", status: st("assembly"), error: stage("assembly").error,
+      detail: "Joining the clips and adding the song" },
+  ];
+}
+
+function clipFraction(r, total) {
+  const v = r.stages?.video || {};
+  const of = v.total ?? total;
+  return of ? Math.min(1, (v.done ?? 0) / of) : 0;
+}
+
+function setText(id, text) {
+  const el = $(id);
+  if (el.textContent !== text) el.textContent = text;
+}
+
 function drawProgress() {
   const r = state.render;
   const song = state.song;
-  const n = r.trim.end_beat - r.trim.start_beat;
-  const st = (key) => r.stages?.[key]?.status || "waiting";
-  const steps = [
-    { name: "Trim the song", detail: `${fmt(r.trim.start_s)} – ${fmt(r.trim.end_s)} · beats ${r.trim.start_beat}–${r.trim.end_beat}`, status: "done" },
-    { name: "Analyse the beat", detail: `${Math.round(state.analysis.bpm)} BPM · ${n} beats · ${plural(Math.floor(n / 8), "move")} → analysis.json`, status: "done" },
-    { name: "Design the coach", detail: "coach.png · character.json", status: song.coach_url ? "done" : "waiting" },
-    { name: "Write the routine", detail: `Picking ${plural(Math.floor(n / 8), "move")} from the dictionary → routine.json`, status: st("routine") },
-    { name: "Generate the clips", detail: clipDetail(r, Math.floor(n / 8)), status: st("video") },
-    { name: "Assemble the video", detail: "Clips + song → just_dance.mp4", status: st("assembly") },
-  ];
+  const steps = progressSteps(r, song);
+  const total = steps.length;
+  const failedAt = steps.findIndex((s) => s.status === "failed");
+  const current = failedAt >= 0 ? failedAt : steps.findIndex((s) => s.status !== "done");
+  const doneCount = steps.filter((s) => s.status === "done").length;
+  const idle = Date.now() - lastActivity(r);
+  const stalled = current >= 0 && steps[current].status === "waiting" && idle > STALL_MS;
+
+  // Overall bar: whole steps done, plus part of the current one.
+  let partial = 0;
+  if (current >= 0 && steps[current].status === "running") partial = steps[current].fraction ?? 0.5;
+  const pct = Math.round(((doneCount + partial) / total) * 100);
+  const bar = document.querySelector(".progress-bar");
+  bar.setAttribute("aria-valuenow", String(pct));
+  bar.classList.toggle("active", current >= 0 && steps[current].status === "running");
+  bar.classList.toggle("failed", failedAt >= 0);
+  $("progress-fill").style.width = `${Math.max(pct, 3)}%`;
+
+  // Headline: what is happening right now, in words.
+  const started = `started ${since(Date.now() - Date.parse(r.created_at))} ago`;
+  if (failedAt >= 0) {
+    setText("progress-title", `${steps[failedAt].name} failed`);
+    setText("progress-sub", r.error || steps[failedAt].error || "See the stage's log for details.");
+  } else if (current < 0) {
+    setText("progress-title", "Your video is ready");
+    setText("progress-sub", `All ${total} steps done`);
+  } else if (steps[current].status === "running") {
+    setText("progress-title", `${steps[current].doing}…`);
+    setText("progress-sub", `Step ${current + 1} of ${total} · ${started}`);
+  } else {
+    setText("progress-title", `Up next: ${steps[current].name}`);
+    setText("progress-sub", `Step ${current + 1} of ${total} · ${doneCount} done · waiting ${since(idle)}`);
+  }
+
   const list = $("steps");
   list.innerHTML = "";
   steps.forEach((s, i) => {
+    const kind = s.status === "waiting" ? (i === current ? "next" : "queued") : s.status;
     const li = document.createElement("li");
-    li.className = `step ${s.status}`;
-    li.innerHTML = `<span class="mark">${s.status === "done" ? "✓" : s.status === "failed" ? "!" : i + 1}</span>
+    li.className = `step ${kind}`;
+    const mark = kind === "done" ? "✓" : kind === "failed" ? "!" : kind === "running" ? "" : String(i + 1);
+    li.innerHTML = `<span class="mark">${mark}</span>
       <span class="body"><span class="name"></span><span class="detail"></span></span>
-      <span class="status"></span>`;
+      <span class="pill"></span>`;
     li.querySelector(".name").textContent = s.name;
-    li.querySelector(".detail").textContent = s.detail;
-    li.querySelector(".status").textContent = s.status;
+    li.querySelector(".detail").textContent = kind === "failed" && s.error ? s.error : s.detail;
+    li.querySelector(".pill").textContent = STATUS_LABEL[kind];
+    if (kind === "running" && s.fraction != null) {
+      const mini = document.createElement("span");
+      mini.className = "mini-bar";
+      mini.innerHTML = "<span></span>";
+      mini.firstChild.style.width = `${Math.round(s.fraction * 100)}%`;
+      li.querySelector(".body").appendChild(mini);
+    }
+    if (i === current && stalled) {
+      const note = document.createElement("span");
+      note.className = "note";
+      note.textContent = `No progress for ${since(idle)}. This step may not be connected to the website yet; the page keeps checking.`;
+      li.querySelector(".body").appendChild(note);
+    }
     list.appendChild(li);
   });
-  const doneCount = steps.filter((s) => s.status === "done").length;
-  $("preview-status").textContent = r.error ? `Failed: ${r.error}` : `Generating · step ${Math.min(doneCount + 1, 6)} of 6`;
+
+  $("preview-status").textContent = failedAt >= 0 ? "Generation failed"
+    : current < 0 ? "Video ready"
+    : `Generating · step ${current + 1} of ${total}`;
 
   const coach = $("coach-box");
   if (song.coach_url && !coach.querySelector("img")) {
@@ -503,8 +650,9 @@ function drawProgress() {
     coach.appendChild(img);
   }
 
-  if (st("assembly") === "done") {
+  if (r.stages?.assembly?.status === "done") {
     clearInterval(state.pollRender);
+    clearInterval(state.tickRender);
     $("stage-progress").hidden = true;
     const video = $("stage-video");
     video.src = r.video_url;
@@ -519,7 +667,7 @@ function clipDetail(r, total) {
   const v = r.stages?.video || {};
   const done = v.done ?? 0;
   const cost = v.fal_cost_usd != null ? ` · $${Number(v.fal_cost_usd).toFixed(2)}` : "";
-  return `${done} of ${plural(v.total ?? total, "clip")} → clips/${cost}`;
+  return `${done} of ${plural(v.total ?? total, "clip")} made${cost}`;
 }
 
 // ---------- recent runs ----------
@@ -592,13 +740,7 @@ function init() {
   $("play-btn").addEventListener("click", togglePlay);
   $("reset-btn").addEventListener("click", () => {
     if (trimLocked()) return;
-    if (snapOn()) {
-      state.start = state.bounds[0].time;
-      state.end = state.bounds[state.bounds.length - 1].time;
-    } else {
-      state.start = 0;
-      state.end = state.duration;
-    }
+    selectFirstClip();
     audio.currentTime = state.start;
     layout();
   });

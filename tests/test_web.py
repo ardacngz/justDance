@@ -108,6 +108,20 @@ def test_render_creates_render_json(site):
     assert status == 400
 
 
+def test_render_longer_than_15_seconds_is_refused(site):
+    base, runs = site
+    _, song = upload(base)
+    sid = song["song_id"]
+    wait_for_analysis(base, sid)
+
+    # beats 1..33 of the example analysis span about 16 s
+    body = json.dumps({"start_beat": 1, "end_beat": 33}).encode()
+    status, raw, _ = call(f"{base}/api/songs/{sid}/renders", "POST", body, {"Content-Type": "application/json"})
+    assert status == 400
+    assert "maximum is 15 s" in json.loads(raw)["error"]
+    assert not (runs / sid / "renders").exists() or not any((runs / sid / "renders").iterdir())
+
+
 def test_render_waits_for_the_analysis(tmp_path):
     store = Store(tmp_path / "runs", analyze_cmd=[sys.executable, "-c", "import sys; sys.exit(1)"])
     song = store.add_song("song.mp3", b"bytes")

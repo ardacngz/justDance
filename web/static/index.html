@@ -47,7 +47,7 @@
     <div class="stat-grid">
       <div class="stat"><div class="muted xsmall">Start</div><div id="stat-start" class="stat-value">–</div></div>
       <div class="stat"><div class="muted xsmall">End</div><div id="stat-end" class="stat-value">–</div></div>
-      <div class="stat"><div class="muted xsmall">Length</div><div id="stat-length" class="stat-value">–</div></div>
+      <div class="stat"><div class="muted xsmall">Length</div><div id="stat-length" class="stat-value">–</div><div id="stat-max" class="muted xsmall"></div></div>
     </div>
     <div class="facts">
       <div><span class="muted">Tempo</span><span id="fact-bpm" class="strong">–</span></div>
@@ -94,10 +94,19 @@
     </div>
     <div id="stage-progress" class="stage-progress" hidden>
       <div class="coach-col">
-        <div id="coach-box" class="coach-box">coach.png from the coach stage</div>
+        <div id="coach-box" class="coach-box">The coach appears here once it is designed</div>
         <div class="muted small">This song's coach</div>
       </div>
-      <ol id="steps" class="steps"></ol>
+      <div class="progress-col">
+        <div class="progress-head">
+          <div id="progress-title" class="progress-title" aria-live="polite">Getting started…</div>
+          <div id="progress-sub" class="muted small"></div>
+        </div>
+        <div class="progress-bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <ol id="steps" class="steps"></ol>
+      </div>
     </div>
     <video id="stage-video" class="stage-video" controls hidden></video>
   </div>
