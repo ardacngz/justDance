@@ -1,0 +1,4 @@
+# Team 1 (analysis) dependencies. Also needs ffmpeg: brew install ffmpeg
+numpy
+soundfile
+pytest
