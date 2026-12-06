@@ -1,0 +1,9 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+output/
+clips/
+*.mp4
+songs/*
+!songs/.gitkeep
