@@ -8,6 +8,11 @@ from pydantic import ValidationError
 
 from justdance.schemas.analysis import Analysis
 
+# Team 1 serializes analysis timestamps and duration to milliseconds. Its
+# shared validator accepts a 1.1 ms tolerance, so comparing the rounded value
+# to exact PCM frame duration at one-sample precision rejects valid outputs.
+ANALYSIS_TIME_ROUNDING_TOLERANCE_S = 0.0011
+
 
 def load_analysis(path: str | Path) -> Analysis:
     try:
@@ -35,6 +40,6 @@ def validate_audio(analysis: Analysis, audio_path: str | Path) -> dict:
         raise ValueError("input WAV must be stereo 16-bit PCM")
     if sample_rate != analysis.song.sample_rate:
         raise ValueError(f"WAV sample rate mismatch: analysis={analysis.song.sample_rate}, file={sample_rate}")
-    if abs(duration - analysis.song.duration_s) > 1 / sample_rate:
+    if abs(duration - analysis.song.duration_s) > ANALYSIS_TIME_ROUNDING_TOLERANCE_S:
         raise ValueError(f"WAV duration mismatch: analysis={analysis.song.duration_s:.6f}s, file={duration:.6f}s")
     return {"sha256": actual_hash, "duration_s": duration, "sample_rate": sample_rate, "channels": channels, "sample_width_bytes": width}

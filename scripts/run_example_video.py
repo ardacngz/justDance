@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import sys
 import time
+import argparse
+from fractions import Fraction
 from pathlib import Path
 import requests
 
@@ -65,6 +67,13 @@ class RecordingFalClient:
 
 
 def main():
+    global BASE, OUT, ANALYSIS, AUDIO
+    parser = argparse.ArgumentParser(description="Run one paid choreography-to-video demo")
+    parser.add_argument("--song-dir", type=Path, default=BASE,
+                        help="directory containing normalized input.wav and analysis.json")
+    args = parser.parse_args()
+    BASE = args.song_dir if args.song_dir.is_absolute() else ROOT / args.song_dir
+    OUT, ANALYSIS, AUDIO = BASE / "output", BASE / "analysis.json", BASE / "input.wav"
     if not os.getenv("GEMINI_API_KEY") or not os.getenv("FAL_KEY"):
         raise RuntimeError("GEMINI_API_KEY and FAL_KEY must be configured; values are never printed")
     OUT.mkdir(parents=True, exist_ok=True)
@@ -76,8 +85,8 @@ def main():
     audio_info = validate_audio(analysis, AUDIO)
     if audio_info["duration_s"] > 15:
         raise ValueError("Reference audio accepts at most 15 seconds")
-    if analysis.song.slug != "tralala10" or abs(audio_info["duration_s"] - 10.152) > .02:
-        raise ValueError("Unexpected example input; refusing an unbudgeted request")
+    if analysis.tempo.meter != 4:
+        raise ValueError(f"Unsupported time signature {analysis.tempo.meter}/4; refusing incorrect choreography")
     library = load_library(LIBRARY)
     if library.version != "0.3":
         raise ValueError(f"Expected canonical moves.json v0.3, found {library.version}")
@@ -101,13 +110,12 @@ def main():
     report_path = OUT / "refinement_report.json"
     raw_path = OUT / "choreography_refined.json"
     final_path = OUT / "choreography.json"
-    if report_path.exists() and raw_path.exists() and final_path.exists():
+    if report_path.exists() and raw_path.exists():
         report = json.loads(report_path.read_text(encoding="utf-8"))
         if report.get("status") != "response_received":
             raise RuntimeError("Existing refinement is incomplete; refusing to send a second paid Gemini request")
         raw = json.loads(raw_path.read_text(encoding="utf-8"))
         gemini = report["metadata"]
-        refined = apply_refinement(raw, analysis, library, baseline, mapping)
         print("Reusing the already completed Gemini response; no second Gemini call will be made.")
     else:
         start = time.perf_counter()
@@ -122,7 +130,19 @@ def main():
                                          if isinstance(in_tokens, int) and isinstance(out_tokens, int) else None)
         (OUT / "choreography_refined.json").write_text(json.dumps(raw, indent=2, ensure_ascii=False), encoding="utf-8")
         write_json(report_path, {"status": "response_received", "metadata": gemini})
+    try:
         refined = apply_refinement(raw, analysis, library, baseline, mapping)
+    except (ValueError, TypeError) as exc:
+        from justdance.choreography.validator import validate_choreography
+        refined = baseline.model_copy(deep=True)
+        refined.generation["strategy"] = "rule_based+gemini_refinement_rejected"
+        refined.warnings.append(f"Gemini proposal rejected; valid baseline retained: {exc}")
+        refined.validation = validate_choreography(refined, analysis, library, mapping)
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        report.update({"status": "rejected_baseline_retained", "validation_error": str(exc),
+                       "fallback_used": True, "automatic_retry": False})
+        write_json(report_path, report)
+        print(f"Gemini proposal rejected; continuing with validated baseline: {exc}")
     if refined.validation.get("structural_validation") != "passed":
         raise RuntimeError(f"Gemini choreography failed validation: {refined.validation}")
     final_path.write_text(refined.model_dump_json(indent=2), encoding="utf-8")
@@ -155,6 +175,8 @@ def main():
     from PIL import Image
     with Image.open(OUT / "character.png") as image:
         image_tokens = image.width * image.height / 1024
+        image_megapixels = (image.width * image.height + 999_999) // 1_000_000
+    image_cost = image_megapixels * .025
     reference_tokens = int(image_tokens * 2 + duration * 80)  # image reference + identical opening frame
     ref_cost = max(0, reference_tokens - 4096) / 1000 * .02
     estimated_video = (duration + .7) * .05 + ref_cost
@@ -163,7 +185,7 @@ def main():
         raise RuntimeError(f"Reference token estimate exceeds budget: total ${current_spend_ceiling:.2f}")
 
     description = character.character.summary
-    prompt = build_video_prompt(refined, library, description)
+    prompt = build_video_prompt(refined, library, description, audio_duration_s=duration)
     (OUT / "video_prompt.txt").write_text(prompt, encoding="utf-8")
 
     import fal_client
@@ -202,14 +224,23 @@ def main():
     raw_info = json.loads(probe.stdout)
     raw_video = next(s for s in raw_info["streams"] if s["codec_type"] == "video")
     raw_duration = float(raw_info["format"]["duration"])
-    video_short = raw_duration + 1 / float(raw_video.get("avg_frame_rate", "24/1").split("/")[0]) < duration
-    command = [ffmpeg, "-y", "-i", str(OUT / "raw_video.mp4"), "-i", str(AUDIO),
-               "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-               "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]
+    fps = float(Fraction(raw_video.get("avg_frame_rate", "24/1")))
+    video_short = raw_duration < duration - 1e-6
+    video_source = OUT / "raw_video.mp4"
+    # Trim to the nearest whole video frame in a video-only pass. A separate
+    # final mux keeps the complete WAV even if its duration exceeds video by a
+    # fraction of one frame; -shortest/-t would risk cutting the source audio.
     if not video_short:
-        command += ["-t", f"{duration:.9f}"]
-    command.append(str(OUT / "final_video.mp4"))
-    subprocess.run(command, check=True)
+        target_frames = max(1, round(duration * fps))
+        trimmed = OUT / ".video_trimmed.mp4"
+        subprocess.run([ffmpeg, "-y", "-i", str(video_source), "-map", "0:v:0", "-an",
+                        "-frames:v", str(target_frames), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                        str(trimmed)], check=True)
+        video_source = trimmed
+    subprocess.run([ffmpeg, "-y", "-i", str(video_source), "-i", str(AUDIO),
+                    "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+                    str(OUT / "final_video.mp4")], check=True)
     final_probe = json.loads(subprocess.run([ffprobe, "-v", "error", "-show_streams", "-show_format",
                                             "-of", "json", str(OUT / "final_video.mp4")],
                                            check=True, capture_output=True, text=True).stdout)
@@ -221,7 +252,7 @@ def main():
         "character_stage_latency_seconds": character_latency,
         "character_calls": character_client.calls,
         "character_usage_cost_usd": character_usage_cost,
-        "character_image_estimated_cost_usd": .05,
+        "character_image_estimated_cost_usd": image_cost,
         "h3_max": {"endpoint": VIDEO_ENDPOINT, "requested_duration_s": duration,
                    "raw_video_duration_s": raw_duration, "resolution": "480P", "seed": response.get("seed", 42),
                    "reference_tokens_reported": response.get("reference_tokens"),
@@ -229,11 +260,13 @@ def main():
                    "inference_seconds": response.get("timings", {}).get("inference"),
                    "upload_elapsed_seconds": round(time.perf_counter()-upload_started, 3)},
         "final": {"path": "final_video.mp4", "duration_s": float(final_probe["format"]["duration"]),
+                  "video_duration_s": float(next(s["duration"] for s in streams if s["codec_type"] == "video")),
+                  "audio_duration_s": float(next(s["duration"] for s in streams if s["codec_type"] == "audio")),
                   "video_codec": next(s["codec_name"] for s in streams if s["codec_type"] == "video"),
                   "audio_codec": next(s["codec_name"] for s in streams if s["codec_type"] == "audio"),
                   "audio_duration_mismatch": video_short},
         "gemini_estimated_cost_usd": gemini.get("estimated_cost_usd"),
-        "total_estimated_api_cost_usd": (gemini.get("estimated_cost_usd") or .05) + character_usage_cost + .05 + estimated_video,
+        "total_estimated_api_cost_usd": (gemini.get("estimated_cost_usd") or .05) + character_usage_cost + image_cost + estimated_video,
     }
     write_json(OUT / "metadata.json", metadata)
     print(json.dumps({"baseline": str(OUT / "choreography_baseline.json"),

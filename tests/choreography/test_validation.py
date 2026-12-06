@@ -27,6 +27,16 @@ def test_wav_hash_and_contract(tmp_path):
         validate_audio(Analysis.model_validate(data), wav)
 
 
+def test_wav_duration_matches_team1_millisecond_rounding(tmp_path):
+    wav = tmp_path / "rounded.wav"
+    sha = write_wav(wav, duration=8.40045)
+    data = analysis_data(sha=sha, duration=8.400)
+    analysis_path = tmp_path / "rounded.json"
+    analysis_path.write_text(json.dumps(data))
+    analysis = load_analysis(analysis_path)
+    assert validate_audio(analysis, wav)["duration_s"] == pytest.approx(8.40045, abs=1/44100)
+
+
 def test_canonical_planner_uses_exact_grid_and_partial_hold():
     analysis = Analysis.model_validate(analysis_data(n_beats=18, drift=True))
     library = load_library(ROOT / "moves.json")
