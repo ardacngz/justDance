@@ -155,7 +155,7 @@ def with_energy() -> dict:
 
 
 def test_energy_is_written_on_every_beat_and_count(with_energy):
-    assert with_energy["schema_version"] == "1.2"
+    assert with_energy["schema_version"] == "1.3"
     assert all(0 <= b["energy"] <= 1 for b in with_energy["beats"])
     assert all(0 <= c["energy"] <= 1 for c in with_energy["counts8"])
     assert with_energy["counts8"][-1]["energy"] > with_energy["counts8"][1]["energy"]
@@ -260,8 +260,13 @@ def test_cli_analyze_writes_a_valid_analysis_json(tmp_path):
     assert analysis.song.slug == "song"
     assert analysis.tempo.bpm == pytest.approx(120, abs=0.5)
     assert analysis.counts8[0].is_pickup and analysis.counts8[0].n_beats == 1
-    assert analysis.schema_version == "1.2" and analysis.energy_curve is not None and analysis.pauses is not None
+    assert analysis.schema_version == "1.3" and analysis.energy_curve is not None and analysis.pauses is not None
     assert all(b.energy is not None for b in analysis.beats)
     downs = np.array([b.time for b in analysis.beats if b.is_downbeat])
     for d in song.downbeats:
         assert np.min(np.abs(downs - d)) < 0.015
+
+    # A second run reuses beats.json and must give the exact same file.
+    first = (out / "analysis.json").read_bytes()
+    assert main(["analyze", str(src), "--out", str(out)]) == 0
+    assert (out / "analysis.json").read_bytes() == first

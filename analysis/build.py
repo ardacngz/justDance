@@ -27,7 +27,8 @@ def _ms(t: float) -> float:
 
 def build_analysis(audio: AudioInfo, beats: step2.BeatResult, grid: Grid,
                    checkpoint: str = step2.CHECKPOINT, snap: bool = True,
-                   energy: EnergyResult | None = None, pauses: list[Pause] | None = None) -> AnalysisFile:
+                   energy: EnergyResult | None = None, pauses: list[Pause] | None = None,
+                   instruments: dict | None = None, stems_source: str | None = None) -> AnalysisFile:
     """Combine steps 1-3 (and the optional extras) into a validated AnalysisFile.
 
     Raises ValueError if the result is invalid.
@@ -96,6 +97,11 @@ def build_analysis(audio: AudioInfo, beats: step2.BeatResult, grid: Grid,
             "mix": [round(float(v), 3) for v in energy.curve],
         }
 
+    if instruments:
+        for i, b in enumerate(data["beats"]):
+            b["instruments"] = {name: round(float(levels[i]), 3) for name, levels in instruments.items()}
+        data["provenance"]["stems"] = stems_source
+
     if pauses is not None:
         data["pauses"] = [
             {
@@ -123,8 +129,9 @@ def write_analysis(analysis: AnalysisFile, dest: Path) -> Path:
 
 def run(out_dir: Path | str, audio: AudioInfo, beats: step2.BeatResult, grid: Grid,
         checkpoint: str = step2.CHECKPOINT, snap: bool = True,
-        energy: EnergyResult | None = None, pauses: list[Pause] | None = None) -> tuple[AnalysisFile, Path]:
-    analysis = build_analysis(audio, beats, grid, checkpoint, snap, energy, pauses)
+        energy: EnergyResult | None = None, pauses: list[Pause] | None = None,
+        instruments: dict | None = None, stems_source: str | None = None) -> tuple[AnalysisFile, Path]:
+    analysis = build_analysis(audio, beats, grid, checkpoint, snap, energy, pauses, instruments, stems_source)
     return analysis, write_analysis(analysis, Path(out_dir) / OUTPUT_NAME)
 
 

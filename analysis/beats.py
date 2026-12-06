@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -401,4 +401,7 @@ def run(out_dir: Path | str, checkpoint: str = CHECKPOINT, snap: bool = True,
     if reuse and (saved := load_current(out_dir, checkpoint, snap)) is not None:
         return saved, out_dir / OUTPUT_NAME
     result = track_beats(wav, checkpoint, snap)
+    # Use exactly the values beats.json stores, so a fresh run and a run that
+    # reuses beats.json give byte-identical results downstream.
+    result = replace(result, beats=np.round(result.beats, 4), downbeats=np.round(result.downbeats, 4))
     return result, write_beats_json(result, wav, out_dir / OUTPUT_NAME, checkpoint, snap)

@@ -1,8 +1,10 @@
 # Team 1 (analysis) dependencies. Also needs ffmpeg: brew install ffmpeg
 numpy
+scipy  # stem alignment (Extra 5)
 soundfile
 librosa
 beat-this==1.1.0  # step 2 beat tracker; pulls in torch (CPU is enough)
 pydantic>=2  # step 4 analysis.json schema
 matplotlib  # step 5 debug plot
+python-dotenv  # reads FAL_KEY from .env, only for `analyze --stems`
 pytest

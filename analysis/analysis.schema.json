@@ -103,6 +103,34 @@
           "default": null,
           "description": "loudness 0-1, scaled per song (0 = energy_curve.db_at_0, 1 = db_at_1); from this beat to the next",
           "title": "Energy"
+        },
+        "instruments": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "propertyNames": {
+                "enum": [
+                  "vocals",
+                  "drums",
+                  "bass",
+                  "guitar",
+                  "piano",
+                  "other"
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "level 0-1 per stem during this beat, each stem scaled to its own loud level",
+          "title": "Instruments"
         }
       },
       "required": [
@@ -293,6 +321,19 @@
         "onset_snap": {
           "title": "Onset Snap",
           "type": "boolean"
+        },
+        "stems": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "where the stems came from, e.g. \"fal-ai/demucs htdemucs_6s\"",
+          "title": "Stems"
         }
       },
       "required": [
@@ -386,7 +427,7 @@
   },
   "properties": {
     "schema_version": {
-      "default": "1.2",
+      "default": "1.3",
       "title": "Schema Version",
       "type": "string"
     },

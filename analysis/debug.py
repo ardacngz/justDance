@@ -113,10 +113,13 @@ def write_analysis_plot(wav_path: Path | str, analysis, dest: Path | str) -> Pat
     plt.rcParams.update({"font.size": 9, "text.color": TEXT, "axes.labelcolor": TEXT_2,
                          "xtick.color": TEXT_2, "ytick.color": TEXT_2, "axes.edgecolor": GRID})
     has_energy = analysis.energy_curve is not None
-    panels = 2 if has_energy else 1  # beat gaps (+ loudness) above the waveform rows
-    fig_h = header_in + 2.0 + (1.7 if has_energy else 0) + 1.35 * n_rows
+    has_inst = beats[0].instruments is not None
+    stem_names = list(beats[0].instruments) if has_inst else []
+    panel_h = [1.6] + ([1.6] if has_energy else []) + ([0.35 * len(stem_names) + 0.5] if has_inst else [])
+    panels = len(panel_h)  # beat gaps (+ loudness, + instruments) above the waveform rows
+    fig_h = header_in + 0.4 + 1.25 * sum(panel_h) + 1.35 * n_rows
     fig = plt.figure(figsize=(16, fig_h), facecolor=SURFACE)
-    grid = fig.add_gridspec(n_rows + panels, 1, height_ratios=[1.6] * panels + [1.0] * n_rows,
+    grid = fig.add_gridspec(n_rows + panels, 1, height_ratios=panel_h + [1.0] * n_rows,
                             hspace=0.55, top=1 - (header_in + 0.3) / fig_h, bottom=0.45 / fig_h,
                             left=0.045, right=0.99)
 
@@ -178,6 +181,25 @@ def write_analysis_plot(wav_path: Path | str, analysis, dest: Path | str) -> Pat
         for s in ax.spines.values():
             s.set_visible(False)
 
+    # Instrument panel (Extra 5): one row per stem, sequential blue = level
+    if has_inst:
+        from matplotlib.colors import LinearSegmentedColormap
+
+        ax = fig.add_subplot(grid[panels - 1])
+        edges = np.append(times, t.grid_end_time)
+        levels = np.array([[b.instruments[s] for b in beats] for s in stem_names])
+        ramp = LinearSegmentedColormap.from_list("blue", [SURFACE, "#cce3fd", "#6aabf1", DOWNBEAT, "#0e3d7e"])
+        ax.pcolormesh(edges, np.arange(len(stem_names) + 1), levels, cmap=ramp, vmin=0, vmax=1, shading="flat")
+        ax.set_yticks(np.arange(len(stem_names)) + 0.5, stem_names)
+        ax.invert_yaxis()
+        ax.set_xlim(0, duration)
+        ax.tick_params(axis="y", length=0)
+        ax.set_title(f"Instruments per beat: white = silent, dark blue = at its loudest "
+                     f"(each stem scaled to itself; {analysis.provenance.stems})",
+                     loc="left", fontsize=9, color=TEXT_2)
+        for s in ax.spines.values():
+            s.set_visible(False)
+
     # Waveform rows
     for r in range(n_rows):
         a, b = r * row_s, (r + 1) * row_s
@@ -198,7 +220,8 @@ def write_analysis_plot(wav_path: Path | str, analysis, dest: Path | str) -> Pat
             if p.end_time > a and p.start_time < b:
                 ax.axvspan(p.start_time, p.end_time, facecolor="none", edgecolor=PAUSE, hatch="////",
                            lw=0, zorder=1.5)
-                ax.text(max(p.start_time, a) + 0.06, 0.04, f"pause ({p.n_beats})", transform=trans,
+                name = "pause" if p.kind == "silence" else "drum break"
+                ax.text(max(p.start_time, a) + 0.06, 0.04, f"{name} ({p.n_beats})", transform=trans,
                         fontsize=7.5, color=TEXT, va="bottom", zorder=4,
                         bbox=dict(facecolor=SURFACE, edgecolor="none", alpha=0.9, pad=1.5))
         et, env = _envelope(y, sr, a, b, ENVELOPE_BINS)
@@ -224,7 +247,7 @@ def write_analysis_plot(wav_path: Path | str, analysis, dest: Path | str) -> Pat
         Line2D([], [], color=FILLED, lw=1.5, ls=(0, (3, 2)), label="filled-in beat"),
         Patch(color=COUNT_TINTS[1], label="8-count (alternating shade)"),
         Patch(color=PICKUP, label="pickup"),
-        Patch(facecolor="none", edgecolor=PAUSE, hatch="////", lw=0, label="pause (silence ≥ 1 beat)"),
+        Patch(facecolor="none", edgecolor=PAUSE, hatch="////", lw=0, label="pause / drum break"),
         Line2D([], [], color=TEXT_2, lw=1, ls=":", label="grid end"),
     ]
     fig.legend(handles=handles, loc="center left", ncol=7, frameon=False, fontsize=8.5,

@@ -16,7 +16,9 @@ MIN_FRACTION_OF_BEAT of a typical beat (so a beat cut short at the end of a
 clip does not count). Only pauses inside the grid count: silence before the
 first beat or after the grid ends is the song's lead-in / tail.
 
-kind is "silence" for now; "drum_break" needs the drum stem (Extra 5).
+kind "silence" comes from the mix alone. kind "drum_break" needs the drum
+stem (Extra 5): at least DRUM_BREAK_MIN_BEATS beats in a row where the drums
+are silent (instrument level 0) but the mix is not.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ SILENCE_DB = -40.0
 MIN_BEATS = 1
 MIN_FRACTION_OF_BEAT = 0.75
 SNAP_TOL_S = 0.06  # a beat counts as covered if the silence misses it by at most this
+DRUM_BREAK_MIN_BEATS = 8  # two bars
 
 
 @dataclass(frozen=True)
@@ -77,8 +80,32 @@ def find_pauses(curve_db, hop_s: float, beat_times, grid_end_time: float) -> lis
     return pauses
 
 
-def run(energy, grid) -> list[Pause]:
-    """Extra 4 from an Extra 1 EnergyResult and a step-3 Grid."""
+def find_drum_breaks(drum_levels, beats_db, beat_times, grid_end_time: float,
+                     silences: list[Pause]) -> list[Pause]:
+    """Runs of >= DRUM_BREAK_MIN_BEATS beats with silent drums and a non-silent mix."""
+    drums = np.asarray(drum_levels, dtype=float)
+    beats_db = np.asarray(beats_db, dtype=float)
+    bounds = np.append(np.asarray(beat_times, dtype=float), grid_end_time)
+    candidate = (drums <= 0.0) & (beats_db >= SILENCE_DB)
+    for p in silences:
+        candidate[p.start_beat:p.end_beat] = False
+
+    breaks: list[Pause] = []
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], candidate.astype(int), [0]])))
+    for start, end in zip(edges[::2], edges[1::2]):
+        if end - start >= DRUM_BREAK_MIN_BEATS:
+            level = float(10 * np.log10(np.mean(10 ** (beats_db[start:end] / 10))))
+            breaks.append(Pause(int(start), int(end), float(bounds[start]), float(bounds[end]), "drum_break", level))
+    return breaks
+
+
+def run(energy, grid, drum_levels=None) -> list[Pause]:
+    """Extra 4 from an Extra 1 EnergyResult and a step-3 Grid (+ drum levels from Extra 5)."""
     from analysis.energy import CURVE_HOP_S
 
-    return find_pauses(energy.curve_db, CURVE_HOP_S, [b.time for b in grid.beats], grid.grid_end_time)
+    times = [b.time for b in grid.beats]
+    silences = find_pauses(energy.curve_db, CURVE_HOP_S, times, grid.grid_end_time)
+    if drum_levels is None:
+        return silences
+    breaks = find_drum_breaks(drum_levels, energy.beats_db, times, grid.grid_end_time, silences)
+    return sorted(silences + breaks, key=lambda p: p.start_beat)

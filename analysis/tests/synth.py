@@ -23,10 +23,17 @@ class SynthSong:
     sr: int
     beats: np.ndarray  # true beat times, seconds
     downbeats: np.ndarray  # true downbeat times, seconds
+    stems: dict[str, np.ndarray] | None = None  # each instrument alone, (n, 2); they sum to audio
 
     def write(self, path: Path) -> Path:
         sf.write(str(path), self.audio, self.sr, subtype="PCM_16")
         return path
+
+    def write_stems(self, folder: Path) -> Path:
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, data in self.stems.items():
+            sf.write(str(folder / f"{name}.wav"), data, self.sr, subtype="FLOAT")
+        return folder
 
 
 def _env(n: int, sr: int, decay_s: float) -> np.ndarray:
@@ -51,16 +58,18 @@ def beat_times(bpm: float, n_beats: int, start: float = 0.5, drift: float = 0.0)
 
 def make_song(bpm: float = 120.0, bars: int = 16, start: float = 0.5, pickup: int = 0,
               drift: float = 0.0, seed: int = 0, tail: float = 1.0,
-              drumless_bars: int = 0) -> SynthSong:
+              drumless_bars: int = 0, drum_break: tuple[int, int] = (0, 0)) -> SynthSong:
     """`pickup` beats come before the first downbeat (an anacrusis).
-    The first `drumless_bars` bars have only bass and chords, like a soft intro."""
+    The first `drumless_bars` bars have only bass and chords, like a soft intro;
+    bars drum_break[0] up to (not including) drum_break[1] also have no drums.
+    The separate instruments are returned as stems: drums, bass, piano (chords)."""
     rng = np.random.default_rng(seed)
     n_beats = pickup + 4 * bars
     beats = beat_times(bpm, n_beats, start, drift)
     downbeats = beats[pickup::4]
     beat_len = 60.0 / bpm
     n = int((beats[-1] + beat_len + tail) * SR)
-    buf = np.zeros(n)
+    drums, bass, chords = np.zeros(n), np.zeros(n), np.zeros(n)
 
     # Instruments
     kn = int(0.25 * SR)
@@ -75,18 +84,18 @@ def make_song(bpm: float = 120.0, bars: int = 16, start: float = 0.5, pickup: in
         pos = (k - pickup) % 4  # 0 = downbeat
         bar = (k - pickup) // 4
         nxt = beats[k + 1] if k + 1 < len(beats) else t + beat_len
-        if bar >= drumless_bars:
+        if bar >= drumless_bars and not drum_break[0] <= bar < drum_break[1]:
             if pos in (0, 2):
-                _add(buf, kick * (1.0 if pos == 0 else 0.7), t, SR)
+                _add(drums, kick * (1.0 if pos == 0 else 0.7), t, SR)
             if pos in (1, 3):
-                _add(buf, snare * 0.5, t, SR)
-            _add(buf, hat * 0.25, t, SR)
-            _add(buf, hat * 0.15, (t + nxt) / 2, SR)
+                _add(drums, snare * 0.5, t, SR)
+            _add(drums, hat * 0.25, t, SR)
+            _add(drums, hat * 0.15, (t + nxt) / 2, SR)
 
         root = CHORD_ROOTS_HZ[bar % len(CHORD_ROOTS_HZ)]
         bn = int((nxt - t) * SR)
         bt = np.arange(bn) / SR
-        _add(buf, 0.25 * np.sin(2 * np.pi * root * bt) * _env(bn, SR, 0.25), t, SR)
+        _add(bass, 0.25 * np.sin(2 * np.pi * root * bt) * _env(bn, SR, 0.25), t, SR)
 
     for b, t in enumerate(downbeats):
         root = CHORD_ROOTS_HZ[b % len(CHORD_ROOTS_HZ)] * 2
@@ -94,7 +103,10 @@ def make_song(bpm: float = 120.0, bars: int = 16, start: float = 0.5, pickup: in
         cn = int((bar_end - t) * SR)
         ct = np.arange(cn) / SR
         chord = sum(np.sin(2 * np.pi * root * r * ct) for r in (1.0, 1.26, 1.5))
-        _add(buf, 0.06 * chord * np.minimum(1.0, ct / 0.01), t, SR)
+        _add(chords, 0.06 * chord * np.minimum(1.0, ct / 0.01), t, SR)
 
-    buf *= 0.8 / np.max(np.abs(buf))
-    return SynthSong(audio=np.stack([buf, buf], axis=1), sr=SR, beats=beats, downbeats=downbeats)
+    buf = drums + bass + chords
+    gain = 0.8 / np.max(np.abs(buf))
+    stereo = lambda x: np.stack([x * gain, x * gain], axis=1)
+    return SynthSong(audio=stereo(buf), sr=SR, beats=beats, downbeats=downbeats,
+                     stems={"drums": stereo(drums), "bass": stereo(bass), "piano": stereo(chords)})

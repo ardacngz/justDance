@@ -22,6 +22,8 @@ the major version.
   1.0  beat grid: song, tempo, beats, bars, counts8
   1.1  + loudness (Extra 1): beats[].energy, counts8[].energy, energy_curve
   1.2  + pauses (Extra 4): pauses[] (null = not analysed, [] = none found)
+  1.3  + instruments (Extra 5): beats[].instruments, provenance.stems;
+       pauses may be kind "drum_break"
 """
 
 from __future__ import annotations
@@ -32,10 +34,11 @@ from pydantic import BaseModel, Field, NonNegativeFloat, NonNegativeInt, model_v
 
 from analysis.grid import check_grid
 
-SCHEMA_VERSION = "1.2"
+SCHEMA_VERSION = "1.3"
 TIME_TOLERANCE_S = 0.0011  # times are rounded to ms
 
 Unit = Annotated[float, Field(ge=0, le=1)]
+StemName = Literal["vocals", "drums", "bass", "guitar", "piano", "other"]
 ENERGY_DOC = "loudness 0-1, scaled per song (0 = energy_curve.db_at_0, 1 = db_at_1)"
 
 
@@ -65,6 +68,8 @@ class Beat(BaseModel):
     count_in_8: int = Field(ge=1, le=8)
     interpolated: bool = Field(description="filled in by clean-up, not detected")
     energy: Unit | None = Field(default=None, description=ENERGY_DOC + "; from this beat to the next")
+    instruments: dict[StemName, Unit] | None = Field(
+        default=None, description="level 0-1 per stem during this beat, each stem scaled to its own loud level")
 
 
 class Bar(BaseModel):
@@ -103,6 +108,7 @@ class Provenance(BaseModel):
     checkpoint: str
     beats_algorithm_version: int
     onset_snap: bool
+    stems: str | None = Field(default=None, description='where the stems came from, e.g. "fal-ai/demucs htdemucs_6s"')
 
 
 class AnalysisFile(BaseModel):
@@ -173,6 +179,13 @@ class AnalysisFile(BaseModel):
                 errors.append(f"energy_curve.mix has {len(c.mix)} values; the song needs about {expected:.0f}")
             if c.db_at_1 < c.db_at_0:
                 errors.append("energy_curve.db_at_1 is below db_at_0")
+
+        # Instruments (1.3): all beats or none, with the same stems on every beat.
+        with_inst = [b for b in self.beats if b.instruments is not None]
+        if 0 < len(with_inst) < n:
+            errors.append(f"beats: instruments is set on {len(with_inst)} of {n}; set it on all or none")
+        elif with_inst and len({frozenset(b.instruments) for b in with_inst}) > 1:
+            errors.append("beats: instruments do not have the same stems on every beat")
 
         # Pauses (1.2): inside the grid, in order, not overlapping, times on beats.
         prev_end = 0

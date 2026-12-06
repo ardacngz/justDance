@@ -1,6 +1,9 @@
 """Command line for the analysis stage.
 
     python -m analysis analyze songs/my-song.mp3              # steps 1-5 + extras -> output/my-song/analysis.json
+    python -m analysis analyze songs/my-song.mp3 --stems-dir DIR   # + instrument levels from stems on disk
+    python -m analysis analyze songs/my-song.mp3 --stems --dry-run # show the fal cost, send nothing
+    python -m analysis analyze songs/my-song.mp3 --stems      # PAID: stems via fal-ai/demucs (cached)
     python -m analysis normalize songs/my-song.mp3            # step 1 only -> input.wav
     python -m analysis beats songs/my-song.mp3                # steps 1-2 -> beats.json
     python -m analysis grid songs/my-song.mp3                 # steps 1-3 -> grid.json
@@ -134,16 +137,34 @@ def _grid(args: argparse.Namespace) -> int:
 def _analyze(args: argparse.Namespace) -> int:
     from analysis import build as step4
     from analysis import energy as extra1
+    from analysis import instruments as extra5
     from analysis import pauses as extra4
+    from analysis import stems as stems_mod
     from analysis.debug import write_analysis_plot
+    from analysis.fal import FalError
 
     try:
         info, result, grid, _, clicks = _steps_1_to_3(args)
+        out_dir = info.path.parent
+
+        # Extra 5 stems: a local folder, the paid fal call (only with --stems), or an earlier cached result.
+        if args.stems_dir:
+            stems = stems_mod.from_dir(args.stems_dir, out_dir)
+        elif args.stems:
+            cost = stems_mod.estimate_cost(info.duration_s)
+            if args.dry_run and stems_mod.load_cached(out_dir) is None:
+                print(f"dry run: {stems_mod.ENDPOINT} would cost about ${cost:.2f} for this song; nothing sent")
+            stems = stems_mod.separate(out_dir, dry_run=args.dry_run)
+        else:
+            stems = stems_mod.load_cached(out_dir)
+
         energy = extra1.run(info.path, grid)
-        pauses = extra4.run(energy, grid)
-        analysis, path = step4.run(info.path.parent, info, result, grid, checkpoint=args.checkpoint,
-                                   snap=not args.no_snap, energy=energy, pauses=pauses)
-    except _errors() as e:
+        levels = extra5.run(stems, grid) if stems else None
+        pauses = extra4.run(energy, grid, drum_levels=levels.get("drums") if levels else None)
+        analysis, path = step4.run(out_dir, info, result, grid, checkpoint=args.checkpoint,
+                                   snap=not args.no_snap, energy=energy, pauses=pauses,
+                                   instruments=levels, stems_source=stems.source if stems else None)
+    except (*_errors(), stems_mod.StemsError, FalError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     plot = write_analysis_plot(info.path, analysis, info.path.parent / "analysis_debug.png")
@@ -158,9 +179,15 @@ def _analyze(args: argparse.Namespace) -> int:
         print(f"  pauses       {len(pauses)}: {listed}" + (", ..." if len(pauses) > 6 else ""))
     else:
         print("  pauses       none (no silence of a beat or more inside the grid)")
+    if levels:
+        active = ", ".join(f"{k} {np.mean(v > 0):.0%}" for k, v in levels.items())
+        how = "cached" if stems.cached else stems.source
+        print(f"  instruments  share of beats each stem plays ({how}): {active}")
+    else:
+        print("  instruments  not analysed (add --stems-dir DIR, or --stems for the paid fal call)")
     print(f"{clicks}  <- listen to check (extra-high click = start of an 8-count)")
     print(f"{plot}  <- look to check")
-    _warn(analysis.warnings)
+    _warn((*analysis.warnings, *(stems.warnings if stems else ())))
     return 0
 
 
@@ -193,7 +220,13 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--force", action="store_true", help="re-run beat tracking even if beats.json is current")
         p.set_defaults(func=func)
 
-    song_command("analyze", "steps 1-4: song -> analysis.json (the handoff to Team 2)", _analyze)
+    song_command("analyze", "steps 1-5 + extras: song -> analysis.json (the handoff to Team 2)", _analyze)
+    p = sub.choices["analyze"]
+    stems_opt = p.add_mutually_exclusive_group()
+    stems_opt.add_argument("--stems", action="store_true",
+                           help="separate stems with fal-ai/demucs (PAID, about $0.0007/s; needs FAL_KEY; cached)")
+    stems_opt.add_argument("--stems-dir", type=Path, help="use stem WAVs already on disk (<stem>.wav)")
+    p.add_argument("--dry-run", action="store_true", help="with --stems: log the cost estimate, send nothing")
     song_command("normalize", "step 1: song -> input.wav (44.1 kHz stereo 16-bit)", _normalize, tracking=False)
     song_command("beats", "steps 1-2: song -> beats.json + debug_clicks.wav", _beats)
     song_command("grid", "steps 1-3: song -> grid.json (bars, 8-counts) + debug_clicks.wav", _grid)

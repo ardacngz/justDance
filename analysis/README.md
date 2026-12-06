@@ -152,6 +152,8 @@ python -m analysis analyze songs/my-song.mp3
   "energy_curve": { "hop_s", "db_at_0", "db_at_1", "mix": [ … ] },   // 1.1, see Extra 1
   "pauses": [ { "start_beat", "end_beat", "n_beats", "start_time", "end_time",
                 "kind", "level_db" } ],                               // 1.2, see Extra 4
+  // 1.3: beats[].instruments = { "drums": 0.8, "bass": 0.6, … } and
+  //      provenance.stems, see Extra 5
   "warnings": [ "…" ],
   "provenance": { "beat_tracker", "checkpoint", "beats_algorithm_version", "onset_snap" }
 }
@@ -249,13 +251,50 @@ Runs as part of `analyze`. A pause is where the full mix stays below
 - A pause may run to the end of the grid; then `end_beat` = number of beats and
   `end_time` = `tempo.grid_end_time`.
 - `pauses: null` = not analysed (older files), `[]` = analysed, none found.
-- `kind` is `"silence"`; `"drum_break"` (music continues, drums stop) needs the
-  drum stem from Extra 5.
+- `kind` is `"silence"`, or `"drum_break"` when stems are available (Extra 5):
+  at least 8 beats (2 bars) where the drums are silent but the mix is not.
 - The debug plot marks pauses with gray hatching and a `pause (N)` label.
 
 On tralala: one pause, the last 4 beats of the fade-out (217.26–219.14 s,
 −50.7 dBFS). The main part has no silence of 0.25 s or more. The 10 s clip has
 none.
+
+## Extra 5: stems and instrument activity (schema 1.3)
+
+> **Input:** `input.wav`, the beat grid, and stems from one of the sources below
+>
+> **Output:** `output/<song-slug>/stems/<stem>.wav` (aligned with `input.wav`)
+> and, in `analysis.json`, `beats[].instruments` (0–1 per stem) and
+> `provenance.stems`; drum breaks in `pauses`
+
+Where the stems come from:
+
+| Command | Stems | Calls fal? |
+| --- | --- | --- |
+| `analyze` | earlier cached fal result for this exact `input.wav`, if any | no |
+| `analyze --stems-dir DIR` | WAVs already on disk: `DIR/<stem>.wav` (any of vocals, drums, bass, guitar, piano, other) | no |
+| `analyze --stems --dry-run` | none; prints and logs the estimated cost | no |
+| `analyze --stems` | `fal-ai/demucs` (`htdemucs_6s`, all 6 stems, WAV), needs `FAL_KEY` in `.env` | **yes, paid** (~$0.0007/s, $0.16 for tralala) |
+
+- The fal call is cached in `stems/manifest.json` by a hash of `input.wav` and
+  the parameters, so a song is paid for once. Every call (and dry run) is
+  logged to `output/<song-slug>/costs.jsonl` with its estimated cost.
+- Parameters are from the model page
+  (`https://fal.ai/models/fal-ai/demucs/llms.txt`). The song is sent as a
+  320 kbps MP3 data URI (a WAV would be ~4x larger), using the same plain-HTTP
+  pattern as the coach stage's fal client. **Not yet run against real fal**:
+  whether `fal-ai/demucs` accepts a data URI for `audio_url` is unverified.
+- Stems from any source are re-aligned to `input.wav` by cross-correlation
+  (up to ±100 ms), because MP3 decoders can shift audio by a few ms.
+- **Instrument levels:** each stem is measured per beat (stopping 30 ms before
+  the next beat, so the next hit doesn't leak in) and scaled to its own loud
+  level: 0 = 30 dB below its 95th percentile, 1 = that percentile. Demucs
+  leaks a little of every instrument into every stem, so a stem that never
+  gets above −45 dBFS is absent (all 0), and levels under 0.1 are 0.
+- The debug plot gets an instruments panel: one row per stem, white = silent,
+  dark blue = at its loudest.
+- Tests never reach fal: they use a fake client, and creating the real client
+  inside a test fails.
 
 ## Tests
 
