@@ -16,8 +16,8 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
 
     # 1. analysis/   (Arda)  song -> analysis.json + phrase audio slices
-    # 2. manifest/   (İrem)  song + analysis.json + moves/moves.json -> manifest.json
-    # 3. video/      (Tuna)  manifest.json + phrase slices -> clips/
+    # 2. routine/    (İrem)  song + analysis.json + moves/moves.json -> routine.json
+    # 3. video/      (Tuna)  routine.json + phrase slices -> clips/
     # 4. assembly/   (Ahmet) clips/ + song -> just_dance.mp4
     raise NotImplementedError("Pipeline stages are not connected yet. See docs/PLAN.md.")
 

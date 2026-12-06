@@ -1,15 +1,19 @@
 {
-  "version": "0.2",
-  "song": "TRALALA by manifest",
+  "version": "0.3",
   "conventions": {
     "left_right": "Dancer's own side. She faces the camera, so her left appears on the right of the screen. Each one-sided prompt states the screen side too.",
-    "bpm": 125,
-    "beat_seconds": 0.48,
+    "tempo": "Comes from the song, never from this file: read bpm from the song's analysis.json (Arda's stage). The dictionary works for any song and any tempo.",
     "counts_per_clip": 8,
-    "move_seconds": 3.36,
-    "clip_trim_seconds": 3.84,
-    "clip_seconds": 4,
-    "timing": "Generate 4-second clips. The move runs for 7 beats (3.36 s at 125 BPM) and the 8th beat is the held neutral pose. In the edit, trim each clip to 8 beats (3.84 s), and adjust its speed slightly if needed so the hits land on the beat. Smooth moves are felt in half-time (62.5 BPM).",
+    "move_beats": 7,
+    "hold_beats": 1,
+    "timing": "The move runs for 7 beats and the 8th beat is the held neutral pose. Generate each clip at least 8 beats long at the song's tempo (8 x 60 / bpm seconds), using the shortest clip length the video model offers that is long enough. In the edit, trim each clip to exactly 8 beats, and adjust its speed slightly if needed so the hits land on the beat. Smooth moves are felt in half-time (half the song's BPM).",
+    "timing_placeholders": {
+      "{bpm}": "the song's tempo from analysis.json, rounded to a whole number",
+      "{beat_seconds}": "60 / bpm, rounded to 2 decimals",
+      "{two_beat_seconds}": "2 x 60 / bpm, rounded to 1 decimal",
+      "{move_seconds}": "7 x 60 / bpm, rounded to 1 decimal",
+      "_note": "motion_prompt contains these placeholders. Fill them in for each song before sending the prompt to the video model."
+    },
     "neutral_poses": {
       "standing_neutral": "feet hip-width apart, arms relaxed at her sides, facing the camera",
       "seated_neutral": "sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs"
@@ -69,7 +73,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Nod the head down and up, one nod per beat. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Nod the head down and up, one nod per beat. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -94,7 +98,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Tilt the head toward the left shoulder, then the right, one side per beat. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Tilt the head toward the left shoulder, then the right, one side per beat. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -119,7 +123,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Turn the head to look to her left for 2 counts, then to her right for 2 counts. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Turn the head to look to her left for 2 counts, then to her right for 2 counts. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -144,7 +148,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Push the chin forward and pull it back sharply on the beat. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Push the chin forward and pull it back sharply on the beat. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -169,7 +173,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Roll the head slowly in a half circle across the front, from shoulder to shoulder. Never roll it backward. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Roll the head slowly in a half circle across the front, from shoulder to shoulder. Never roll it backward. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -194,7 +198,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Lift the gaze upward on the accent and hold for 2 counts. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Lift the gaze upward on the accent and hold for 2 counts. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -219,7 +223,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise both eyebrows sharply on the accent with a big smile, then relax. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise both eyebrows sharply on the accent with a big smile, then relax. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her head moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -244,7 +248,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Lift both shoulders toward the ears and drop them on the beat. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Lift both shoulders toward the ears and drop them on the beat. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -269,7 +273,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Pop the left shoulder up, then the right, one per beat. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Pop the left shoulder up, then the right, one per beat. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -294,7 +298,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Roll both shoulders forward in a full circle, one roll per 2 counts. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Roll both shoulders forward in a full circle, one roll per 2 counts. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -319,7 +323,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Roll both shoulders backward in a full circle, one roll per 2 counts. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Roll both shoulders backward in a full circle, one roll per 2 counts. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -344,7 +348,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Shake the shoulders quickly, pushing one forward as the other goes back. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Shake the shoulders quickly, pushing one forward as the other goes back. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -370,7 +374,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Push the left shoulder toward the camera and back, then the right. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders and upper body move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Push the left shoulder toward the camera and back, then the right. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders and upper body move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -395,7 +399,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Bounce the left shoulder up and down on each beat while the right shoulder stays still. Her left side is on the right side of the screen. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Bounce the left shoulder up and down on each beat while the right shoulder stays still. Her left side is on the right side of the screen. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -420,7 +424,7 @@
         "mode": "flip",
         "flip_of": 14
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Bounce the right shoulder up and down on each beat while the left shoulder stays still. Her right side is on the left side of the screen. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Bounce the right shoulder up and down on each beat while the left shoulder stays still. Her right side is on the left side of the screen. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -447,7 +451,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Hold the left arm out to the side and send a wave from the shoulder through the elbow and wrist to the fingertips. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders, left arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Hold the left arm out to the side and send a wave from the shoulder through the elbow and wrist to the fingertips. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders, left arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -474,7 +478,7 @@
         "mode": "flip",
         "flip_of": 16
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Hold the right arm out to the side and send a wave from the shoulder through the elbow and wrist to the fingertips. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Hold the right arm out to the side and send a wave from the shoulder through the elbow and wrist to the fingertips. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -500,7 +504,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Point the left index finger up diagonally above the head, then down across the body to the opposite hip. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Point the left index finger up diagonally above the head, then down across the body to the opposite hip. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -526,7 +530,7 @@
         "mode": "flip",
         "flip_of": 18
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Point the right index finger up diagonally above the head, then down across the body to the opposite hip. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Point the right index finger up diagonally above the head, then down across the body to the opposite hip. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -551,7 +555,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the straight left arm to the front and up overhead, then lower it back down. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the straight left arm to the front and up overhead, then lower it back down. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -576,7 +580,7 @@
         "mode": "flip",
         "flip_of": 20
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the straight right arm to the front and up overhead, then lower it back down. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her right arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the straight right arm to the front and up overhead, then lower it back down. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -601,7 +605,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Reach the left arm out to the side at shoulder height, palm down, then pull it back to the chest. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Reach the left arm out to the side at shoulder height, palm down, then pull it back to the chest. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -626,7 +630,7 @@
         "mode": "flip",
         "flip_of": 22
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Reach the right arm out to the side at shoulder height, palm down, then pull it back to the chest. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her right arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Reach the right arm out to the side at shoulder height, palm down, then pull it back to the chest. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -651,7 +655,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Pump the left fist up above the head on each beat. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Pump the left fist up above the head on each beat. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -676,7 +680,7 @@
         "mode": "flip",
         "flip_of": 24
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Pump the right fist up above the head on each beat. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her right arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Pump the right fist up above the head on each beat. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -701,7 +705,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Sweep the left arm in a big arc from low across the body to high on the other side, then back. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Sweep the left arm in a big arc from low across the body to high on the other side, then back. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -726,7 +730,7 @@
         "mode": "flip",
         "flip_of": 26
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Sweep the right arm in a big arc from low across the body to high on the other side, then back. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her right arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Sweep the right arm in a big arc from low across the body to high on the other side, then back. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right arm moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -752,7 +756,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Circle the left hand above the head as if swinging a lasso. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Circle the left hand above the head as if swinging a lasso. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -778,7 +782,7 @@
         "mode": "flip",
         "flip_of": 28
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Circle the right hand above the head as if swinging a lasso. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Circle the right hand above the head as if swinging a lasso. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -806,7 +810,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: With arms out to the sides, pass a wave from the left fingertips across the shoulders to the right fingertips. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders, left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: With arms out to the sides, pass a wave from the left fingertips across the shoulders to the right fingertips. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders, left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -832,7 +836,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Punch the right fist forward, then the left, one punch per beat. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Punch the right fist forward, then the left, one punch per beat. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -858,7 +862,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Push both palms up toward the ceiling twice per bar. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Push both palms up toward the ceiling twice per bar. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -884,7 +888,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Swing both arms loosely from side to side across the body. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Swing both arms loosely from side to side across the body. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -911,7 +915,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Hold the arms out to the sides and draw small forward circles. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders, left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Hold the arms out to the sides and draw small forward circles. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders, left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -938,7 +942,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Clap the hands above the head on beats 2 and 4. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Clap the hands above the head on beats 2 and 4. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -966,7 +970,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Clap at the left hip, then at the right hip, turning the upper body slightly. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm, right arm, hands and upper body move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Clap at the left hip, then at the right hip, turning the upper body slightly. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm, right arm, hands and upper body move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -992,7 +996,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Cross both forearms in front of the chest, then open the arms wide to the sides. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Cross both forearms in front of the chest, then open the arms wide to the sides. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1019,7 +1023,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise both arms and flex the biceps on the accent, holding for 2 counts. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders, left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise both arms and flex the biceps on the accent, holding for 2 counts. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders, left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1046,7 +1050,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Reach up with the right hand, then the left, as if climbing a ladder. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Reach up with the right hand, then the left, as if climbing a ladder. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1072,7 +1076,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Bend the elbows and pump both fists up and down beside the shoulders. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Bend the elbows and pump both fists up and down beside the shoulders. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1099,7 +1103,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Make alternating front-crawl swimming strokes with both arms. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders, left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Make alternating front-crawl swimming strokes with both arms. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders, left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1126,7 +1130,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Reach up with both hands, close them into fists and pull them down to the chest on the beat. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Reach up with both hands, close them into fists and pull them down to the chest on the beat. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1152,7 +1156,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Move both arms in stiff 90-degree angles, one position per beat, like a robot. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Move both arms in stiff 90-degree angles, one position per beat, like a robot. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm and right arm move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1179,7 +1183,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Push both flat palms forward at chest height, then pull them back as fists. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Push both flat palms forward at chest height, then pull them back as fists. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1204,7 +1208,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Snap the fingers of both hands at chest height on beats 2 and 4. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Snap the fingers of both hands at chest height on beats 2 and 4. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1231,7 +1235,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Snap on the right side, then the left, swinging the arms slightly with each snap. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Snap on the right side, then the left, swinging the arms slightly with each snap. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1256,7 +1260,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: With hands loose at chest height, roll both wrists in circles. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: With hands loose at chest height, roll both wrists in circles. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1281,7 +1285,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Open both palms toward the camera with fingers spread wide and shake them. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Open both palms toward the camera with fingers spread wide and shake them. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1307,7 +1311,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the left hand to head height and wave it side to side. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the left hand to head height and wave it side to side. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1333,7 +1337,7 @@
         "mode": "flip",
         "flip_of": 49
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the right hand to head height and wave it side to side. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the right hand to head height and wave it side to side. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1358,7 +1362,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Flick both wrists outward on the accent with palms facing down. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Flick both wrists outward on the accent with palms facing down. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1385,7 +1389,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Roll the forearms around each other in front of the chest. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Roll the forearms around each other in front of the chest. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1412,7 +1416,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Form a heart shape with both hands in front of the chest and hold it. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Form a heart shape with both hands in front of the chest and hold it. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1438,7 +1442,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the left index finger to shoulder height and wag it side to side as if saying no. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the left index finger to shoulder height and wag it side to side as if saying no. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1464,7 +1468,7 @@
         "mode": "flip",
         "flip_of": 54
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the right index finger to shoulder height and wag it side to side as if saying no. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Raise the right index finger to shoulder height and wag it side to side as if saying no. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1491,7 +1495,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Frame the face with flat hands, moving them in sharp straight lines around it. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Frame the face with flat hands, moving them in sharp straight lines around it. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left arm, right arm and hands move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1516,7 +1520,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Push the chest forward sharply on the beat, then release. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Push the chest forward sharply on the beat, then release. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1541,7 +1545,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Rotate the upper body left and right from the waist, arms relaxed. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Rotate the upper body left and right from the waist, arms relaxed. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1566,7 +1570,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Lean the upper body to the right, back to center, then to the left. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Lean the upper body to the right, back to center, then to the left. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1592,7 +1596,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Roll a wave down the body from the chest to the belly to the hips. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her upper body and hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Roll a wave down the body from the chest to the belly to the hips. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her upper body and hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1617,7 +1621,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Draw a flat circle with the chest while the hips stay still. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Draw a flat circle with the chest while the hips stay still. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1642,7 +1646,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Slide the ribcage left and right while the shoulders stay level. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Slide the ribcage left and right while the shoulders stay level. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1668,7 +1672,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Bounce the upper body gently forward on each beat. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her shoulders and upper body move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Bounce the upper body gently forward on each beat. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her shoulders and upper body move; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1693,7 +1697,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Round the back and pull the belly in on the accent, then release to upright. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Round the back and pull the belly in on the accent, then release to upright. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her upper body moves; she stays seated and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1718,7 +1722,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Shift the hips smoothly from side to side. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Shift the hips smoothly from side to side. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1743,7 +1747,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Push the left hip out to the side on the accent, then return. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Push the left hip out to the side on the accent, then return. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1768,7 +1772,7 @@
         "mode": "flip",
         "flip_of": 66
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Push the right hip out to the side on the accent, then return. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Push the right hip out to the side on the accent, then return. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1793,7 +1797,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Circle the hips slowly in one direction, then reverse. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Circle the hips slowly in one direction, then reverse. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1819,7 +1823,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Pop the left hip up quickly by bending the right knee. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her hips and right leg move; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Pop the left hip up quickly by bending the right knee. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hips and right leg move; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1845,7 +1849,7 @@
         "mode": "flip",
         "flip_of": 69
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Pop the right hip up quickly by bending the left knee. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her hips and left leg move; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Pop the right hip up quickly by bending the left knee. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hips and left leg move; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1870,7 +1874,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Trace a sideways figure 8 with the hips. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Trace a sideways figure 8 with the hips. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1895,7 +1899,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Twist the hips left and right while the shoulders face forward. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Twist the hips left and right while the shoulders face forward. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her hips move; her feet stay planted and the rest of her body stays still. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1920,7 +1924,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Tap the left toe out to the side, then bring it back. Her left side is on the right side of the screen. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Tap the left toe out to the side, then bring it back. Her left side is on the right side of the screen. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1945,7 +1949,7 @@
         "mode": "flip",
         "flip_of": 73
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Tap the right toe out to the side, then bring it back. Her right side is on the left side of the screen. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Tap the right toe out to the side, then bring it back. Her right side is on the left side of the screen. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1970,7 +1974,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Touch the left heel forward, then bring it back. Her left side is on the right side of the screen. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Touch the left heel forward, then bring it back. Her left side is on the right side of the screen. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -1995,7 +1999,7 @@
         "mode": "flip",
         "flip_of": 75
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Touch the right heel forward, then bring it back. Her right side is on the left side of the screen. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Touch the right heel forward, then bring it back. Her right side is on the left side of the screen. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2020,7 +2024,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Lift the left knee to hip height, then lower it. Her left side is on the right side of the screen. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Lift the left knee to hip height, then lower it. Her left side is on the right side of the screen. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2045,7 +2049,7 @@
         "mode": "flip",
         "flip_of": 77
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Lift the right knee to hip height, then lower it. Her right side is on the left side of the screen. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Lift the right knee to hip height, then lower it. Her right side is on the left side of the screen. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2070,7 +2074,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Kick the left leg forward from the knee, low and controlled. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Kick the left leg forward from the knee, low and controlled. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2095,7 +2099,7 @@
         "mode": "flip",
         "flip_of": 79
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Kick the right leg forward from the knee, low and controlled. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Kick the right leg forward from the knee, low and controlled. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2120,7 +2124,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Keep the left toes down and swivel the heel in and out. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Keep the left toes down and swivel the heel in and out. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2145,7 +2149,7 @@
         "mode": "flip",
         "flip_of": 81
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Keep the right toes down and swivel the heel in and out. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Keep the right toes down and swivel the heel in and out. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2170,7 +2174,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Slide the left foot forward to a pointed toe, then close it. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Slide the left foot forward to a pointed toe, then close it. Her left side is on the right side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2195,7 +2199,7 @@
         "mode": "flip",
         "flip_of": 83
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Slide the right foot forward to a pointed toe, then close it. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Slide the right foot forward to a pointed toe, then close it. Her right side is on the left side of the screen. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2220,7 +2224,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Stomp the left foot on the floor on the accent. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Stomp the left foot on the floor on the accent. Her left side is on the right side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2245,7 +2249,7 @@
         "mode": "flip",
         "flip_of": 85
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Stomp the right foot on the floor on the accent. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Stomp the right foot on the floor on the accent. Her right side is on the left side of the screen. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2270,7 +2274,7 @@
         "mode": "generate_and_flip",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Tap the left heel forward, then the left toe beside the other foot, one tap per beat. Her left side is on the right side of the screen. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Tap the left heel forward, then the left toe beside the other foot, one tap per beat. Her left side is on the right side of the screen. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her left leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2295,7 +2299,7 @@
         "mode": "flip",
         "flip_of": 87
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Tap the right heel forward, then the right toe beside the other foot, one tap per beat. Her right side is on the left side of the screen. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Tap the right heel forward, then the right toe beside the other foot, one tap per beat. Her right side is on the left side of the screen. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Only her right leg moves; the rest of her body stays still and balanced. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2321,7 +2325,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Step right and touch the left foot beside it, then step left and touch the right. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Step right and touch the left foot beside it, then step left and touch the right. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2347,7 +2351,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Step to the side, close the feet, repeat, adding a small bounce. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Step to the side, close the feet, repeat, adding a small bounce. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2373,7 +2377,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Bounce in place by bending and straightening both knees. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Bounce in place by bending and straightening both knees. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2399,7 +2403,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Step right, cross the left foot behind, step right and tap. Reverse to the left. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Step right, cross the left foot behind, step right and tap. Reverse to the left. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2425,7 +2429,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Step forward, to the side, back and to the side to draw a square. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Step forward, to the side, back and to the side to draw a square. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2453,7 +2457,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Lift the knees one after the other in place, swinging the arms. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Lift the knees one after the other in place, swinging the arms. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2479,7 +2483,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Hop in place on both feet and land softly. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Hop in place on both feet and land softly. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2505,7 +2509,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Turn a full circle in place over 4 counts. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Turn a full circle in place over 4 counts. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2531,7 +2535,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Step forward with the left foot and pivot a half turn to face away, then pivot back to face the camera. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Step forward with the left foot and pivot a half turn to face away, then pivot back to face the camera. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2557,7 +2561,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Sway the whole upper body gently from side to side with the arms relaxed. The movement is smooth and flowing in half-time, one movement every 2 beats (about 1 second), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Sway the whole upper body gently from side to side with the arms relaxed. The movement is smooth and flowing in half-time, one movement every 2 beats (about {two_beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2583,7 +2587,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Bounce gently in the seat on each beat, shoulders loose and arms relaxed. The movement is light and bouncy, on a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the seated neutral pose: sitting upright on a plain stool, feet flat on the floor, hands resting on her thighs. The move: Bounce gently in the seat on each beat, shoulders loose and arms relaxed. The movement is light and bouncy, on a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     },
     {
@@ -2608,7 +2612,7 @@
         "mode": "generate",
         "flip_of": null
       },
-      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Snap once and freeze in a final pose to end the routine. The movement is sharp and punchy, hitting a steady beat (125 BPM, one beat every 0.48 seconds), repeating continuously for 7 beats (about 3.4 seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about half a second).",
+      "motion_prompt": "She starts in the standing neutral pose: feet hip-width apart, arms relaxed at her sides, facing the camera. The move: Snap once and freeze in a final pose to end the routine. The movement is sharp and punchy, hitting a steady beat ({bpm} BPM, one beat every {beat_seconds} seconds), repeating continuously for 7 beats (about {move_seconds} seconds). Her whole body moves in a relaxed, natural way. She ends in exactly the starting pose and holds it still for the final beat (about {beat_seconds} seconds).",
       "status": "todo"
     }
   ]

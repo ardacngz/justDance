@@ -10,7 +10,7 @@ Pipeline:
 
 1. **Audio analysis** → beat grid (`analysis.json`) + normalized `input.wav`
 2. **Coach** → one original character per song that fits the music (`coach.png`, `character.json`)
-3. **Routine** → an LLM picks moves from a fixed move dictionary for each 8-count (the "manifest")
+3. **Routine** → an LLM picks moves from a fixed move dictionary for each 8-count (`routine.json`)
 4. **Video** → one clip per move on fal.ai, every clip starting from the coach image
 5. **Assembly** → ffmpeg joins the clips and lays the original song back over them
 
@@ -21,8 +21,8 @@ All generation runs on **fal.ai** (`FAL_KEY` in `.env`, never committed). The te
 | Person | Owns | Folder | Status |
 | --- | --- | --- | --- |
 | Arda | Audio analysis | `analysis/` | Plan in `analysis/PLAN.md` (stage 1 = beat grid only). No code yet. |
-| Sude | Move dictionary | `moves.json` (repo root) | 100 moves, v0.2. Supersedes the 7-move starter in `moves/moves.json`. |
-| İrem | Routine generator + validator | `manifest/` | Starter validator in `manifest/validate.py` (written for the old starter format). |
+| Sude | Move dictionary | `moves.json` (repo root) | 100 moves, v0.3. Supersedes the 7-move starter in `moves/moves.json`. |
+| İrem | Routine generator + validator | `routine/` | Starter validator in `routine/validate.py` (written for the old starter format). |
 | Tuna | Video generation | `video/` | Not started. |
 | Ahmet (user) | Coach stage, assembly, integration, team lead | `character/`, `assembly/`, `justdance/` | Coach stage implemented in PR #3 (not merged). |
 
@@ -42,7 +42,7 @@ The user of this repo is usually **Ahmet**, the team lead. He prefers short, dir
 | `docs/PLAN.md` | Original team plan (roles, formats, 3-week timeline). Partly outdated: tango was dropped, song is the only input, Sude's dictionary replaced the starter. |
 | `analysis/PLAN.md` | Arda's stage plan, including the exact `analysis.json` format (beats, bars, `counts8`, optional extras: energy, sections, accents, instruments). |
 | `character/PLAN.md` | Coach stage plan. |
-| `moves.json` | Sude's dictionary: conventions (125 BPM grid, 8-count clips, 4 s clips trimmed to 3.84 s), style block, video prompt template, 100 moves with `motion_prompt`, `start_pose`/`end_pose`, `reference_image` (standing/seated), `generation.mode` (generate / flip / generate_and_flip). |
+| `moves.json` | Sude's dictionary: conventions (8-count clips: 7 beats of move + 1 held beat; tempo comes from the song's `analysis.json`, and `motion_prompt` has `{bpm}`/`{beat_seconds}`… placeholders to fill per song), style block, video prompt template, 100 moves with `motion_prompt`, `start_pose`/`end_pose`, `reference_image` (standing/seated), `generation.mode` (generate / flip / generate_and_flip). |
 | `config/character.toml` | Coach stage settings: models, image size, candidates, check thresholds (on the PR #3 branch). |
 
 ## Coach stage (PR #3, branch `character-impl`)
@@ -73,7 +73,7 @@ The mediapipe pose model downloads to `models/` on first run.
 3. **Symmetry:** left/right moves are made by mirroring video (`generation.mode: flip`), so the coach must be symmetric: no side part, no logo, no one-sided accessory. Add this to the LLM design rules and the image prompt.
 4. **Output paths:** her `style.reference_images` expects `assets/avatar_standing.png` and `assets/avatar_seated.png`. Agree with Sude and Tuna on per-song paths (e.g. `runs/<slug>/avatar_standing.png`).
 5. **Open team decision:** her style block assumes **one fixed female avatar**; the coach stage makes **a new coach per song**. Decide which. If per song, the coach stage should fill `style.avatar` and `style.outfit` per run.
-6. **Timing conventions:** her file fixes 125 BPM in `conventions` for the song "TRALALA by manifest". Real songs vary; timing should come from Arda's `analysis.json`.
+6. **Timing conventions:** done in v0.3. `moves.json` is not tied to any song: no fixed BPM, and `motion_prompt` timing uses placeholders filled from `analysis.json`. Keep it that way; the program must work for any song.
 
 ## Other open items
 
