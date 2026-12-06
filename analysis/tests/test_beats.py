@@ -17,7 +17,10 @@ import soundfile as sf
 from analysis import beats as B
 from analysis.tests.synth import make_song
 
-TOL_S = 0.010  # beats must land within 10 ms of the truth on synthetic songs
+# Beats must land within 15 ms (half a frame at 30 fps) of the truth on synthetic
+# songs. Exact per-beat snapping reaches ~4 ms here but jittered on a real song,
+# so snapping only applies where neighbours agree; see beats.snap_to_onsets.
+TOL_S = 0.015
 
 
 def grid(bpm=120.0, n=32, start=0.5):
@@ -53,6 +56,23 @@ def test_spurious_extra_beat_is_removed(offset):
     beats = np.sort(np.append(full, full[12] + offset))
     r = B.clean_beats(beats, full[::4])
     np.testing.assert_allclose(r.beats, full)
+
+
+def test_beat_splitting_one_gap_in_two_is_removed():
+    """Real-song case: 263 ms + 243 ms where one 480 ms beat should be."""
+    full = grid(bpm=125, n=40)
+    extra = full[20] + 0.263
+    beats = np.sort(np.append(full, extra))
+    r = B.clean_beats(beats, full[::4])
+    np.testing.assert_allclose(r.beats, full)
+    np.testing.assert_allclose(r.downbeats, full[::4])
+
+
+def test_two_short_gaps_that_do_not_add_up_to_a_beat_are_kept():
+    """Swing-like spacing (0.7 + 0.7 beat) is not one split beat."""
+    beats = np.cumsum([0.5] + [0.35, 0.35, 0.3] * 12)
+    r = B.clean_beats(beats, [])
+    assert len(r.beats) == len(beats)
 
 
 def test_three_four_time_is_detected_and_warned():
@@ -133,6 +153,20 @@ def test_snap_moves_beats_onto_onsets():
     assert clear.all()
 
 
+def test_snap_ignores_an_onset_that_disagrees_with_the_neighbours():
+    """A syncopated note 40 ms before one beat must not drag that beat."""
+    times = np.arange(0, 10, 0.001)
+    env = np.zeros_like(times)
+    true = np.arange(0.5, 9.5, 0.5)
+    for i, t in enumerate(true):
+        env[np.argmin(np.abs(times - t))] = 1.0
+    env[np.argmin(np.abs(times - (true[6] - 0.025)))] = 2.0  # louder, earlier note in the window
+    snapped, exact = B.snap_to_onsets(true + 0.02, times, env)
+    assert not exact[6]
+    assert snapped[6] == pytest.approx(true[6], abs=0.0011)
+    assert exact[np.arange(len(true)) != 6].all()
+
+
 def test_snap_falls_back_to_neighbour_shift_without_onset():
     times = np.arange(0, 10, 0.001)
     env = np.zeros_like(times)
@@ -143,6 +177,31 @@ def test_snap_falls_back_to_neighbour_shift_without_onset():
     snapped, clear = B.snap_to_onsets(true + 0.02, times, env)
     assert not clear[6]
     assert snapped[6] == pytest.approx(true[6], abs=0.0011)
+
+
+# ------------------------------------------------------- beats.json reuse
+
+
+def test_saved_beats_are_reused_only_if_current(tmp_path):
+    wav = tmp_path / "input.wav"
+    sf.write(str(wav), np.zeros(44100), 44100, subtype="PCM_16")
+    beats = grid()
+    result = B.clean_beats(beats, beats[::4])
+    B.write_beats_json(result, wav, tmp_path / "beats.json")
+
+    loaded = B.load_current(tmp_path)
+    assert loaded is not None
+    np.testing.assert_allclose(loaded.beats, result.beats, atol=1e-4)
+    assert B.load_current(tmp_path, snap=False) is None  # different settings
+
+    data = json.loads((tmp_path / "beats.json").read_text())
+    data["tracker"]["algorithm_version"] = B.ALGORITHM_VERSION - 1
+    (tmp_path / "beats.json").write_text(json.dumps(data))
+    assert B.load_current(tmp_path) is None  # older algorithm
+
+    B.write_beats_json(result, wav, tmp_path / "beats.json")
+    sf.write(str(wav), np.ones(44100) * 0.1, 44100, subtype="PCM_16")
+    assert B.load_current(tmp_path) is None  # input.wav changed
 
 
 # ------------------------------------------------------- model, end to end
@@ -164,7 +223,7 @@ SONGS = {  # name: (make_song arguments, allowed beat error in seconds)
     "pickup-128": (dict(bpm=128, pickup=1), TOL_S),
     "drift-110": (dict(bpm=110, drift=0.03), TOL_S),
     "off-grid-phase": (dict(bpm=120, start=0.51), TOL_S),  # worst case for the raw model
-    "drumless-intro": (dict(bpm=124, drumless_bars=4, pickup=2), 0.015),  # few sharp onsets
+    "drumless-intro": (dict(bpm=124, drumless_bars=4, pickup=2), TOL_S),  # few sharp onsets
 }
 
 

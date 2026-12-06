@@ -8,9 +8,12 @@ How it works:
      per second, so its times are on a 20 ms grid and, on our synthetic tests,
      up to ~35 ms late depending on where a beat falls within a frame.
   2. Beats in digital silence before the music starts or after it ends are dropped.
-  3. Each beat is snapped to the strongest audio onset just around it
-     (librosa onset strength, ~1.5 ms resolution). Beats with no clear onset
-     keep the model's time, shifted by the median correction of their neighbours.
+  3. The model's lateness is corrected from the audio onsets just around each
+     beat (librosa onset strength, ~1.5 ms resolution): every beat gets the
+     median correction of its neighbours, and is snapped exactly onto its own
+     onset only when that onset agrees with the neighbours within 5 ms. (Plain
+     per-beat snapping jittered by ±10% on a real song, where syncopated notes
+     sit just before the beat.)
   4. Clean-up: spurious extra beats are removed, missing beats filled in, and
      tempo and meter measured. This part is plain numpy (`clean_beats`) and is
      tested without the model.
@@ -37,15 +40,20 @@ BPM_RANGE = (70.0, 180.0)  # outside this, half/double tempo is likely
 MAX_TEMPO_SPREAD = 0.04  # warn if the middle 90% of beat gaps vary more than ±4%
 GAP_FILL_RATIO = 1.5  # a gap > 1.5 x median is missing beat(s)
 EXTRA_BEAT_RATIO = 0.5  # a gap < 0.5 x median contains a spurious beat
+SPLIT_GAP_RATIO = 0.75  # two gaps each < 0.75 x median ...
+SPLIT_SUM_TOL = 0.25  # ... summing to within ±25% of one beat = one beat split in two
 
 SILENCE_DB = -40.0  # edge beats this far below a typical beat's loudness are dropped
 ONSET_HOP = 64  # samples; ~1.45 ms at 44.1 kHz
 SNAP_BEFORE_S = 0.05  # the model is late, so look further back than forward
 SNAP_AFTER_S = 0.02
 SNAP_MIN_STRENGTH = 0.3  # onset must be >= 30% of a typical beat's onset strength
-NEIGHBOURS = 8  # beats either side used for the fallback shift
+NEIGHBOURS = 8  # beats either side used for the local correction
+SNAP_AGREE_S = 0.005  # snap exactly only if within 5 ms of the local correction
 
 OUTPUT_NAME = "beats.json"
+# Bump when the algorithm changes, so a saved beats.json is not reused.
+ALGORITHM_VERSION = 3
 
 
 class BeatError(RuntimeError):
@@ -150,11 +158,17 @@ def onset_envelope(y: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 def snap_to_onsets(beats: np.ndarray, times: np.ndarray, env: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Move each beat onto the strongest onset in [beat - 50 ms, beat + 20 ms].
+    """Correct the model's lateness using the audio onsets around each beat.
 
-    Returns the new times and a bool mask of beats that found a clear onset.
-    Beats without one are shifted by the median shift of up to NEIGHBOURS
-    beats on each side (0 if none of them snapped either).
+    For each beat, the strongest onset in [beat - 50 ms, beat + 20 ms] gives a
+    candidate shift. The local correction is the median candidate shift over
+    NEIGHBOURS beats on each side. A beat is moved exactly onto its onset only
+    when its own shift agrees with the local correction (within SNAP_AGREE_S);
+    otherwise it gets the local correction. This way a syncopated note just
+    before a beat cannot drag that beat off the grid (seen on real songs), but
+    the model's lateness is still removed.
+
+    Returns the new times and a bool mask of beats moved exactly onto an onset.
     """
     n = len(beats)
     peak_t = np.full(n, np.nan)
@@ -171,23 +185,39 @@ def snap_to_onsets(beats: np.ndarray, times: np.ndarray, env: np.ndarray) -> tup
     clear = found & (peak_v >= SNAP_MIN_STRENGTH * np.median(peak_v[found]))
     shift = np.where(clear, peak_t - beats, np.nan)
 
-    out = beats.copy()
+    local = np.zeros(n)
     for i in range(n):
-        if clear[i]:
-            out[i] = peak_t[i]
-        else:
-            near = shift[max(0, i - NEIGHBOURS): i + NEIGHBOURS + 1]
-            near = near[~np.isnan(near)]
-            out[i] = beats[i] + (float(np.median(near)) if len(near) else 0.0)
-    return out, clear
+        near = shift[max(0, i - NEIGHBOURS): i + NEIGHBOURS + 1]
+        near = near[~np.isnan(near)]
+        local[i] = float(np.median(near)) if len(near) else 0.0
+
+    exact = clear & (np.abs(shift - local) <= SNAP_AGREE_S)
+    out = np.where(exact, peak_t, beats + local)
+    return out, exact
 
 
 # ----------------------------------------------------------------- clean-up
 
 
 def _drop_extra_beats(beats: np.ndarray, median: float) -> np.ndarray:
-    """Remove beats that sit much too close to a neighbour."""
+    """Remove spurious beats.
+
+    1. A beat inside one beat's gap: two short gaps in a row (each under
+       SPLIT_GAP_RATIO x median) that add up to about one beat -> drop the beat
+       between them. (Seen on a real song: 263 ms + 243 ms at 480 ms per beat.)
+    2. A beat much too close to a neighbour (gap under EXTRA_BEAT_RATIO x
+       median) -> drop whichever of the pair fits the grid worse.
+    """
     beats = list(beats)
+    i = 1
+    while i + 1 < len(beats):
+        g1, g2 = beats[i] - beats[i - 1], beats[i + 1] - beats[i]
+        if (g1 < SPLIT_GAP_RATIO * median and g2 < SPLIT_GAP_RATIO * median
+                and abs(g1 + g2 - median) <= SPLIT_SUM_TOL * median):
+            del beats[i]
+        else:
+            i += 1
+
     i = 1
     while i < len(beats):
         if beats[i] - beats[i - 1] >= EXTRA_BEAT_RATIO * median:
@@ -307,6 +337,7 @@ def write_beats_json(result: BeatResult, wav_path: Path, dest: Path,
         "input_sha256": sha256_of(wav_path),
         "tracker": {
             "name": "beat_this",
+            "algorithm_version": ALGORITHM_VERSION,
             "checkpoint": checkpoint,
             "onset_snap": snap,
             "snapped_beats": result.snapped,
@@ -335,7 +366,8 @@ def load_current(out_dir: Path | str, checkpoint: str = CHECKPOINT, snap: bool =
         data = json.loads(path.read_text(encoding="utf-8"))
         tracker = data["tracker"]
         if (data["input_sha256"] != sha256_of(wav) or tracker["checkpoint"] != checkpoint
-                or tracker["onset_snap"] != snap):
+                or tracker["onset_snap"] != snap
+                or tracker.get("algorithm_version") != ALGORITHM_VERSION):
             return None
         beats = np.asarray(data["beats"], dtype=float)
         interpolated = np.zeros(len(beats), dtype=bool)
