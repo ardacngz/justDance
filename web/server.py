@@ -17,6 +17,7 @@ API (JSON unless noted):
     POST /api/songs/<song-id>/renders             {"start_beat", "end_beat"} -> render.json
     GET  /api/songs/<song-id>/renders/<render-id> render.json
     GET  /files/<song-id>/<path>                  a file from the song folder (Range supported)
+    DELETE /api/songs/<song-id>                    delete the song's whole folder
 """
 
 from __future__ import annotations
@@ -162,6 +163,26 @@ class Store:
                 "renders": self.renders(d.name),
             })
         return out
+
+    def delete_song(self, sid: str) -> None:
+        """Delete runs/<song-id>/: the upload, its analysis, coach, clips and every render.
+
+        Refused while the song's analysis or one of its videos is still being made,
+        so nothing writes into a folder that is gone.
+        """
+        folder = self.song_dir(sid)
+        if folder is None:
+            raise LookupError("no such song")
+        if folder.is_symlink() or folder.resolve().parent != self.root.resolve():
+            raise LookupError("no such song")
+        with self._lock:
+            song = read_json(folder / SONG_FILE) or {}
+            if song.get("analysis", {}).get("status") == "running":
+                raise RuntimeError("the beat analysis is still running; delete the song when it is done")
+            for render in self.renders(sid):
+                if any((stage or {}).get("status") == "running" for stage in render.get("stages", {}).values()):
+                    raise RuntimeError("a video of this song is still being made; delete the song when it is done")
+            shutil.rmtree(folder)
 
     # -- renders -------------------------------------------------------------
 
@@ -333,6 +354,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.static(url.path)
         except BrokenPipeError:
             pass
+
+    def do_DELETE(self) -> None:
+        parts = [unquote(p) for p in urlparse(self.path).path.split("/") if p]
+        if len(parts) == 3 and parts[:2] == ["api", "songs"]:
+            try:
+                self.store.delete_song(parts[2])
+            except LookupError:
+                return self.error(404, "no such song")
+            except RuntimeError as e:
+                return self.error(409, str(e))
+            except OSError as e:
+                return self.error(500, f"could not delete the song: {e}")
+            return self.send_json({"deleted": parts[2]})
+        return self.error(404, "not found")
 
     def do_POST(self) -> None:
         url = urlparse(self.path)

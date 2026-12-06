@@ -154,3 +154,40 @@ def test_the_page_is_served(site):
     assert status == 200 and b"Dance Video Generator" in body
     assert call(f"{base}/app.js")[0] == 200
     assert call(f"{base}/../server.py")[0] == 404
+
+
+def test_delete_song_removes_its_whole_folder(site):
+    base, runs = site
+    _, song = upload(base)
+    sid = song["song_id"]
+    wait_for_analysis(base, sid)
+    body = json.dumps({"start_beat": 1, "end_beat": 17}).encode()
+    call(f"{base}/api/songs/{sid}/renders", "POST", body, {"Content-Type": "application/json"})
+    (runs / sid / "coach.png").write_bytes(b"png")
+    assert (runs / sid / "renders").is_dir()
+
+    status, raw, _ = call(f"{base}/api/songs/{sid}", "DELETE")
+    assert status == 200 and json.loads(raw) == {"deleted": sid}
+    assert not (runs / sid).exists()
+    _, raw, _ = call(f"{base}/api/songs")
+    assert json.loads(raw) == []
+    status, _, _ = call(f"{base}/api/songs/{sid}", "DELETE")
+    assert status == 404
+
+
+def test_delete_is_refused_while_the_song_is_busy(tmp_path):
+    slow = [sys.executable, "-c", "import time; time.sleep(5)"]
+    store = Store(tmp_path / "runs", analyze_cmd=slow)
+    song = store.add_song("song.mp3", b"bytes")
+    with pytest.raises(RuntimeError, match="analysis is still running"):
+        store.delete_song(song["song_id"])
+    assert (tmp_path / "runs" / song["song_id"]).exists()
+
+
+def test_delete_rejects_bad_ids(site):
+    base, runs = site
+    (runs / "keep-me").mkdir()
+    for sid in ("..", "keep-me", "%2e%2e", "a/b"):
+        status, _, _ = call(f"{base}/api/songs/{sid}", "DELETE")
+        assert status == 404
+    assert (runs / "keep-me").exists() and runs.exists()
