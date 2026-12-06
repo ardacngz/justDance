@@ -130,13 +130,59 @@ def test_newer_minor_version_with_extra_fields_still_loads(valid):
     newer = copy.deepcopy(valid)
     newer["schema_version"] = "1.3"
     newer["sections"] = [{"label": "chorus", "start_beat": 0, "end_beat": 8}]
-    newer["beats"][0]["energy"] = 0.7
+    newer["beats"][0]["future_field"] = 0.7
     AnalysisFile.model_validate(newer)
 
 
 def test_example_file_for_team_2_is_valid():
     example = Path(__file__).parents[1] / "examples" / "analysis.example.json"
     AnalysisFile.model_validate_json(example.read_text())
+
+
+# ------------------------------------------------------------ loudness (1.1)
+
+
+@pytest.fixture
+def with_energy() -> dict:
+    from analysis.energy import compute_energy
+
+    audio, beats, grid = make_inputs()
+    n = int(audio.duration_s * 44100)
+    y = 0.3 * np.sin(np.arange(n) * 0.05) * np.linspace(0.1, 1, n)  # gets louder
+    energy = compute_energy(y, 44100, [b.time for b in grid.beats], grid.grid_end_time,
+                            [(c.start_time, c.end_time) for c in grid.counts8])
+    return build_analysis(audio, beats, grid, energy=energy).model_dump(mode="json")
+
+
+def test_energy_is_written_on_every_beat_and_count(with_energy):
+    assert with_energy["schema_version"] == "1.1"
+    assert all(0 <= b["energy"] <= 1 for b in with_energy["beats"])
+    assert all(0 <= c["energy"] <= 1 for c in with_energy["counts8"])
+    assert with_energy["counts8"][-1]["energy"] > with_energy["counts8"][1]["energy"]
+    curve = with_energy["energy_curve"]
+    assert curve["hop_s"] == 0.05 and curve["db_at_1"] > curve["db_at_0"]
+    assert abs(len(curve["mix"]) - with_energy["song"]["duration_s"] / 0.05) <= 1.5
+
+
+def test_version_1_0_file_without_energy_still_loads(valid):
+    valid["schema_version"] = "1.0"
+    a = AnalysisFile.model_validate(valid)
+    assert a.energy_curve is None and a.beats[0].energy is None
+
+
+def test_energy_on_only_some_beats_is_rejected(with_energy):
+    with_energy["beats"][3]["energy"] = None
+    rejects(with_energy, "all or none")
+
+
+def test_energy_above_1_is_rejected(with_energy):
+    with_energy["counts8"][1]["energy"] = 1.2
+    rejects(with_energy, "less than or equal to 1")
+
+
+def test_energy_curve_must_cover_the_song(with_energy):
+    with_energy["energy_curve"]["mix"] = with_energy["energy_curve"]["mix"][:-10]
+    rejects(with_energy, "energy_curve.mix has")
 
 
 def test_json_schema_file_is_up_to_date():
@@ -163,6 +209,8 @@ def test_cli_analyze_writes_a_valid_analysis_json(tmp_path):
     assert analysis.song.slug == "song"
     assert analysis.tempo.bpm == pytest.approx(120, abs=0.5)
     assert analysis.counts8[0].is_pickup and analysis.counts8[0].n_beats == 1
+    assert analysis.schema_version == "1.1" and analysis.energy_curve is not None
+    assert all(b.energy is not None for b in analysis.beats)
     downs = np.array([b.time for b in analysis.beats if b.is_downbeat])
     for d in song.downbeats:
         assert np.min(np.abs(downs - d)) < 0.015

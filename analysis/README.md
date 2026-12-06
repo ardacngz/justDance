@@ -17,7 +17,7 @@ pip install -r analysis/requirements.txt
 python -m analysis analyze songs/my-song.mp3
 ```
 
-Runs steps 1–5 and writes `output/<song-slug>/analysis.json`, the file Team 2
+Runs steps 1–5 plus the loudness extra and writes `output/<song-slug>/analysis.json`, the file Team 2
 uses. To check it, listen to `debug_clicks.wav` and look at
 `analysis_debug.png` in the same folder. The commands below run single steps,
 for debugging.
@@ -149,6 +149,7 @@ python -m analysis analyze songs/my-song.mp3
                  "count8", "count_in_8", "interpolated" } ],
   "bars":    [ { "index", "start_beat", "end_beat", "n_beats", "start_time", "end_time" } ],
   "counts8": [ { …same as bars…, "is_pickup" } ],
+  "energy_curve": { "hop_s", "db_at_0", "db_at_1", "mix": [ … ] },   // 1.1, see Extra 1
   "warnings": [ "…" ],
   "provenance": { "beat_tracker", "checkpoint", "beats_algorithm_version", "onset_snap" }
 }
@@ -190,6 +191,38 @@ analysis is wrong.
   beats, thick blue = downbeats, dashed violet = filled-in beats, alternating
   blue shading = 8-counts (labelled `8c N`, with the beat count if short),
   orange = pickup, dotted line = grid end.
+
+## Extra 1: loudness per beat and 8-count (schema 1.1)
+
+> **Input:** `input.wav`, the beat grid
+>
+> **Output (in `analysis.json`):** `beats[].energy`, `counts8[].energy` (0–1)
+> and `energy_curve` (20 values per second)
+
+Runs as part of `analyze`. It gives Team 2 a "big move vs small move" signal per
+8-count (the coach stage already reads `counts8[].energy`).
+
+- Loudness = mean power of the samples in each beat (until the next beat) or
+  8-count, in dB. Computed exactly from the samples, not from framed RMS:
+  46 ms frames let a loud beat bleed into the quiet beat before it.
+- **Scaled per song:** the 5th percentile of the beats' loudness → 0, the 95th
+  → 1, clipped. So 1 means "as loud as this file gets". `energy_curve.db_at_0`
+  and `db_at_1` give the dBFS behind 0 and 1, for comparing songs. A clip and
+  the full song it comes from score differently (tralala's loud middle is
+  0.86–0.97 in the full song, 0.57–0.82 in the 10 s clip).
+- If the whole song has under 1 dB of range, every value is 0.5.
+- `energy_curve.mix[k]` covers `[k × 0.05 s, (k + 1) × 0.05 s)` from the start
+  of the file (not the grid), for plots.
+- The debug plot gets a loudness panel: blue steps per 8-count over the
+  50 ms curve.
+
+On tralala: fade-in 0.14, intro 0.65–0.79, main part 0.80–0.98, outro
+0.29–0.36, fade-out 0. The song is mastered loud, so loudness alone separates
+intro, outro and breaks but not verse from chorus.
+
+Schema 1.1 only adds optional fields: 1.0 files still load, and readers that
+ignore unknown fields (like the coach stage's) keep working. Energy must be set
+on all beats/8-counts or none.
 
 ## Tests
 

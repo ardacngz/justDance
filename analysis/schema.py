@@ -18,16 +18,24 @@ Conventions:
 Versioning: new optional fields bump the minor version (1.0 -> 1.1) and old
 readers keep working, because unknown fields are ignored. Any other change bumps
 the major version.
+
+  1.0  beat grid: song, tempo, beats, bars, counts8
+  1.1  + loudness (Extra 1): beats[].energy, counts8[].energy, energy_curve
 """
 
 from __future__ import annotations
+
+from typing import Annotated
 
 from pydantic import BaseModel, Field, NonNegativeFloat, NonNegativeInt, model_validator
 
 from analysis.grid import check_grid
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 TIME_TOLERANCE_S = 0.0011  # times are rounded to ms
+
+Unit = Annotated[float, Field(ge=0, le=1)]
+ENERGY_DOC = "loudness 0-1, scaled per song (0 = energy_curve.db_at_0, 1 = db_at_1)"
 
 
 class Song(BaseModel):
@@ -55,6 +63,7 @@ class Beat(BaseModel):
     count8: NonNegativeInt = Field(description="index into counts8")
     count_in_8: int = Field(ge=1, le=8)
     interpolated: bool = Field(description="filled in by clean-up, not detected")
+    energy: Unit | None = Field(default=None, description=ENERGY_DOC + "; from this beat to the next")
 
 
 class Bar(BaseModel):
@@ -68,6 +77,14 @@ class Bar(BaseModel):
 
 class Count8(Bar):
     is_pickup: bool
+    energy: Unit | None = Field(default=None, description=ENERGY_DOC)
+
+
+class EnergyCurve(BaseModel):
+    hop_s: float = Field(gt=0, description="seconds between values; value k covers [k*hop_s, (k+1)*hop_s)")
+    db_at_0: float = Field(description="dBFS that maps to 0 (5th percentile of beat loudness)")
+    db_at_1: float = Field(description="dBFS that maps to 1 (95th percentile of beat loudness)")
+    mix: list[Unit] = Field(description="loudness of the full mix, 0-1, from t = 0 to the end of the song")
 
 
 class Provenance(BaseModel):
@@ -84,6 +101,7 @@ class AnalysisFile(BaseModel):
     beats: list[Beat] = Field(min_length=1)
     bars: list[Bar] = Field(min_length=1)
     counts8: list[Count8] = Field(min_length=1)
+    energy_curve: EnergyCurve | None = None
     warnings: list[str] = []
     provenance: Provenance
 
@@ -130,6 +148,19 @@ class AnalysisFile(BaseModel):
             errors.append("tempo.grid_end_time is after the end of the song")
         if abs(self.tempo.bpm - 60.0 / self.tempo.median_ibi_s) > 0.01:
             errors.append("tempo.bpm does not equal 60 / median_ibi_s")
+
+        # Loudness (1.1): all or nothing, and the curve covers the song.
+        for name, items in (("beats", self.beats), ("counts8", self.counts8)):
+            have = sum(x.energy is not None for x in items)
+            if 0 < have < len(items):
+                errors.append(f"{name}: energy is set on {have} of {len(items)}; set it on all or none")
+        if self.energy_curve is not None:
+            c = self.energy_curve
+            expected = self.song.duration_s / c.hop_s
+            if abs(len(c.mix) - expected) > 1.5:
+                errors.append(f"energy_curve.mix has {len(c.mix)} values; the song needs about {expected:.0f}")
+            if c.db_at_1 < c.db_at_0:
+                errors.append("energy_curve.db_at_1 is below db_at_0")
 
         if errors:
             raise ValueError("analysis.json failed its checks:\n  " + "\n  ".join(errors[:20])

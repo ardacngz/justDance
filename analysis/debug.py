@@ -111,9 +111,11 @@ def write_analysis_plot(wav_path: Path | str, analysis, dest: Path | str) -> Pat
 
     plt.rcParams.update({"font.size": 9, "text.color": TEXT, "axes.labelcolor": TEXT_2,
                          "xtick.color": TEXT_2, "ytick.color": TEXT_2, "axes.edgecolor": GRID})
-    fig_h = header_in + 2.0 + 1.35 * n_rows
+    has_energy = analysis.energy_curve is not None
+    panels = 2 if has_energy else 1  # beat gaps (+ loudness) above the waveform rows
+    fig_h = header_in + 2.0 + (1.7 if has_energy else 0) + 1.35 * n_rows
     fig = plt.figure(figsize=(16, fig_h), facecolor=SURFACE)
-    grid = fig.add_gridspec(n_rows + 1, 1, height_ratios=[1.6] + [1.0] * n_rows,
+    grid = fig.add_gridspec(n_rows + panels, 1, height_ratios=[1.6] * panels + [1.0] * n_rows,
                             hspace=0.55, top=1 - (header_in + 0.3) / fig_h, bottom=0.45 / fig_h,
                             left=0.045, right=0.99)
 
@@ -153,10 +155,30 @@ def write_analysis_plot(wav_path: Path | str, analysis, dest: Path | str) -> Pat
     for s in ax.spines.values():
         s.set_visible(False)
 
+    # Loudness panel (Extra 1)
+    if has_energy:
+        ax = fig.add_subplot(grid[1])
+        curve = analysis.energy_curve
+        ct = (np.arange(len(curve.mix)) + 0.5) * curve.hop_s
+        ax.plot(ct, curve.mix, color=WAVE, lw=0.8, zorder=1)
+        for c in analysis.counts8:
+            ax.hlines(c.energy, c.start_time, c.end_time, color=DOWNBEAT, lw=2.2, zorder=2)
+        ax.set_xlim(0, duration)
+        ax.set_ylim(-0.03, 1.05)
+        ax.set_yticks([0, 0.5, 1])
+        ax.set_ylabel("loudness (0-1)")
+        ax.set_title(f"Loudness: blue = per 8-count, gray = every 50 ms  "
+                     f"(0 = {curve.db_at_0:.1f} dBFS, 1 = {curve.db_at_1:.1f} dBFS)",
+                     loc="left", fontsize=9, color=TEXT_2)
+        ax.grid(axis="y", color=GRID, lw=0.8)
+        ax.set_axisbelow(True)
+        for s in ax.spines.values():
+            s.set_visible(False)
+
     # Waveform rows
     for r in range(n_rows):
         a, b = r * row_s, (r + 1) * row_s
-        ax = fig.add_subplot(grid[r + 1])
+        ax = fig.add_subplot(grid[r + panels])
         trans = blended_transform_factory(ax.transData, ax.transAxes)
         k = 0
         for c in analysis.counts8:

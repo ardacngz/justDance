@@ -1,6 +1,6 @@
 """Command line for the analysis stage.
 
-    python -m analysis analyze songs/my-song.mp3              # steps 1-4 -> output/my-song/analysis.json
+    python -m analysis analyze songs/my-song.mp3              # steps 1-5 + loudness -> output/my-song/analysis.json
     python -m analysis normalize songs/my-song.mp3            # step 1 only -> input.wav
     python -m analysis beats songs/my-song.mp3                # steps 1-2 -> beats.json
     python -m analysis grid songs/my-song.mp3                 # steps 1-3 -> grid.json
@@ -14,6 +14,8 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+import numpy as np
 
 from analysis.audio import AudioError, normalize_audio, slugify
 
@@ -131,18 +133,24 @@ def _grid(args: argparse.Namespace) -> int:
 
 def _analyze(args: argparse.Namespace) -> int:
     from analysis import build as step4
+    from analysis import energy as extra1
     from analysis.debug import write_analysis_plot
 
     try:
         info, result, grid, _, clicks = _steps_1_to_3(args)
+        energy = extra1.run(info.path, grid)
         analysis, path = step4.run(info.path.parent, info, result, grid,
-                                   checkpoint=args.checkpoint, snap=not args.no_snap)
+                                   checkpoint=args.checkpoint, snap=not args.no_snap, energy=energy)
     except _errors() as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     plot = write_analysis_plot(info.path, analysis, info.path.parent / "analysis_debug.png")
     print(f"{path}  (schema {analysis.schema_version}, validated)")
     _print_grid_summary(info, result, grid)
+    quiet = int(np.argmin(energy.counts8))
+    loud = int(np.argmax(energy.counts8))
+    print(f"  loudness     0 = {energy.db_at_0:.1f} dBFS, 1 = {energy.db_at_1:.1f} dBFS; "
+          f"quietest 8-count #{quiet} ({energy.counts8[quiet]:.2f}), loudest #{loud} ({energy.counts8[loud]:.2f})")
     print(f"{clicks}  <- listen to check (extra-high click = start of an 8-count)")
     print(f"{plot}  <- look to check")
     _warn(analysis.warnings)

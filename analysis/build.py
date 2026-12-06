@@ -13,6 +13,7 @@ from pathlib import Path
 
 from analysis import beats as step2
 from analysis.audio import AudioInfo
+from analysis.energy import CURVE_HOP_S, EnergyResult
 from analysis.grid import Grid
 from analysis.schema import SCHEMA_VERSION, AnalysisFile
 
@@ -24,8 +25,12 @@ def _ms(t: float) -> float:
 
 
 def build_analysis(audio: AudioInfo, beats: step2.BeatResult, grid: Grid,
-                   checkpoint: str = step2.CHECKPOINT, snap: bool = True) -> AnalysisFile:
-    """Combine steps 1-3 into a validated AnalysisFile (raises ValueError if invalid)."""
+                   checkpoint: str = step2.CHECKPOINT, snap: bool = True,
+                   energy: EnergyResult | None = None) -> AnalysisFile:
+    """Combine steps 1-3 (and the optional extras) into a validated AnalysisFile.
+
+    Raises ValueError if the result is invalid.
+    """
     median = round(float(beats.median_ibi_s), 5)
 
     def span(s) -> dict:
@@ -77,6 +82,19 @@ def build_analysis(audio: AudioInfo, beats: step2.BeatResult, grid: Grid,
             "onset_snap": snap,
         },
     }
+
+    if energy is not None:
+        for b, e in zip(data["beats"], energy.beats):
+            b["energy"] = round(float(e), 3)
+        for c, e in zip(data["counts8"], energy.counts8):
+            c["energy"] = round(float(e), 3)
+        data["energy_curve"] = {
+            "hop_s": CURVE_HOP_S,
+            "db_at_0": round(energy.db_at_0, 2),
+            "db_at_1": round(energy.db_at_1, 2),
+            "mix": [round(float(v), 3) for v in energy.curve],
+        }
+
     return AnalysisFile.model_validate(data)
 
 
@@ -89,8 +107,9 @@ def write_analysis(analysis: AnalysisFile, dest: Path) -> Path:
 
 
 def run(out_dir: Path | str, audio: AudioInfo, beats: step2.BeatResult, grid: Grid,
-        checkpoint: str = step2.CHECKPOINT, snap: bool = True) -> tuple[AnalysisFile, Path]:
-    analysis = build_analysis(audio, beats, grid, checkpoint, snap)
+        checkpoint: str = step2.CHECKPOINT, snap: bool = True,
+        energy: EnergyResult | None = None) -> tuple[AnalysisFile, Path]:
+    analysis = build_analysis(audio, beats, grid, checkpoint, snap, energy)
     return analysis, write_analysis(analysis, Path(out_dir) / OUTPUT_NAME)
 
 

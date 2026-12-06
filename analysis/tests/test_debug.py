@@ -36,6 +36,23 @@ def test_plot_is_written(tmp_path, song, seconds):
     assert img.shape[0] > (2.5 + 1.35 * rows) * 110 * 0.95  # taller for more rows
 
 
+def test_plot_adds_a_loudness_panel_when_energy_is_present(tmp_path, song):
+    import matplotlib.image as mpimg
+
+    from analysis.energy import compute_energy
+    from analysis.tests.test_build import make_inputs
+
+    wav, analysis = song
+    audio, beats, grid = make_inputs()
+    y, sr = sf.read(str(wav))
+    energy = compute_energy(y.mean(axis=1), sr, [b.time for b in grid.beats], grid.grid_end_time,
+                            [(c.start_time, c.end_time) for c in grid.counts8])
+    with_energy = build_analysis(audio, beats, grid, energy=energy)
+    plain = mpimg.imread(str(write_analysis_plot(wav, analysis, tmp_path / "a.png")))
+    loud = mpimg.imread(str(write_analysis_plot(wav, with_energy, tmp_path / "b.png")))
+    assert loud.shape[0] > plain.shape[0] + 1.5 * 110
+
+
 def test_click_track_has_song_length_and_clicks(tmp_path, song):
     wav, analysis = song
     times = [b.time for b in analysis.beats]

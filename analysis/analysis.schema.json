@@ -88,6 +88,21 @@
           "description": "filled in by clean-up, not detected",
           "title": "Interpolated",
           "type": "boolean"
+        },
+        "energy": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "loudness 0-1, scaled per song (0 = energy_curve.db_at_0, 1 = db_at_1); from this beat to the next",
+          "title": "Energy"
         }
       },
       "required": [
@@ -139,6 +154,21 @@
         "is_pickup": {
           "title": "Is Pickup",
           "type": "boolean"
+        },
+        "energy": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "loudness 0-1, scaled per song (0 = energy_curve.db_at_0, 1 = db_at_1)",
+          "title": "Energy"
         }
       },
       "required": [
@@ -151,6 +181,44 @@
         "is_pickup"
       ],
       "title": "Count8",
+      "type": "object"
+    },
+    "EnergyCurve": {
+      "properties": {
+        "hop_s": {
+          "description": "seconds between values; value k covers [k*hop_s, (k+1)*hop_s)",
+          "exclusiveMinimum": 0,
+          "title": "Hop S",
+          "type": "number"
+        },
+        "db_at_0": {
+          "description": "dBFS that maps to 0 (5th percentile of beat loudness)",
+          "title": "Db At 0",
+          "type": "number"
+        },
+        "db_at_1": {
+          "description": "dBFS that maps to 1 (95th percentile of beat loudness)",
+          "title": "Db At 1",
+          "type": "number"
+        },
+        "mix": {
+          "description": "loudness of the full mix, 0-1, from t = 0 to the end of the song",
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "title": "Mix",
+          "type": "array"
+        }
+      },
+      "required": [
+        "hop_s",
+        "db_at_0",
+        "db_at_1",
+        "mix"
+      ],
+      "title": "EnergyCurve",
       "type": "object"
     },
     "Provenance": {
@@ -263,7 +331,7 @@
   },
   "properties": {
     "schema_version": {
-      "default": "1.0",
+      "default": "1.1",
       "title": "Schema Version",
       "type": "string"
     },
@@ -296,6 +364,17 @@
       "minItems": 1,
       "title": "Counts8",
       "type": "array"
+    },
+    "energy_curve": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EnergyCurve"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "warnings": {
       "default": [],
