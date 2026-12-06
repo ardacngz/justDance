@@ -17,14 +17,19 @@ class ListenConfig(BaseModel):
     max_tokens: int = 8000
     # newer Gemini models refuse requests with reasoning off
     reasoning: bool = True
+    # seconds of the song the model hears (the loudest 8-count-aligned stretch); 0 = whole song
+    excerpt_seconds: float = 30.0
 
 
 class ImageConfig(BaseModel):
-    endpoint: str = "fal-ai/flux/dev"
+    endpoint: str = "fal-ai/flux/schnell"
     image_size: str = "landscape_16_9"
     output_format: str = "png"
-    num_candidates: int = 3
-    max_rounds: int = 2
+    num_candidates: int = 1
+    max_rounds: int = 3
+    # optional model settings; only sent when set (None = the model's default)
+    num_inference_steps: int | None = None
+    acceleration: str | None = None
 
 
 class FramingConfig(BaseModel):

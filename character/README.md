@@ -18,6 +18,17 @@ Needs `FAL_KEY` in `.env` and `ffmpeg` installed. A coach is cached per song (by
 
 Models, image size, candidates per round and check thresholds are in [`config/character.toml`](../config/character.toml). Change them there, not in the code.
 
+Speed settings (defaults):
+
+| Setting | Default | Why |
+| --- | --- | --- |
+| `listen.excerpt_seconds` | `30` | The audio LLM hears only the loudest ~30 s, aligned to 8-counts (by `counts8[].energy` when `analysis.json` has it, else measured from `input.wav`), and is told it is an excerpt. A 4-minute song goes from ~2.5 MB to ~0.3 MB of audio. Songs under 36 s are sent whole; `0` = always whole. |
+| `image.endpoint` | `fal-ai/flux/schnell` | 4 steps instead of flux/dev's 28; $0.003 vs $0.025 per megapixel. Set back to `fal-ai/flux/dev` if the images are not good enough. |
+| `image.num_candidates` / `max_rounds` | `1` / `3` | One image at a time, stopping at the first that passes the checks; a single-image batch also gets a reproducible seed. Use `3` / `2` to choose the most neutral stance among several. |
+| `image.num_inference_steps`, `image.acceleration` | unset | Optional, sent only when set. |
+
+Each step prints how long it took, and the last line gives the total.
+
 ## Code
 
 | File | Step |

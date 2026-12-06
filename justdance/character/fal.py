@@ -57,13 +57,20 @@ class FalHttpClient:
         dest.write_bytes(resp.content)
 
 
-def audio_data_uri(wav_path: Path, bitrate: str = "64k") -> str:
-    """The song as a small mono MP3 data URI (a 4-minute song is about 2.5 MB of base64).
+def audio_data_uri(wav_path: Path, bitrate: str = "64k", start_s: float | None = None,
+                   duration_s: float | None = None) -> str:
+    """The song, or the part from `start_s` lasting `duration_s`, as a small mono MP3 data URI.
 
-    fal's audio endpoint accepts data URIs, so nothing has to be uploaded first.
+    A 4-minute song is about 2.5 MB of base64; a 30 s excerpt about 0.3 MB. fal's
+    audio endpoint accepts data URIs, so nothing has to be uploaded first.
     """
+    cut = []
+    if start_s is not None:
+        cut += ["-ss", f"{start_s:.3f}"]
+    if duration_s is not None:
+        cut += ["-t", f"{duration_s:.3f}"]
     result = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", str(wav_path), "-ac", "1", "-b:a", bitrate, "-f", "mp3", "pipe:1"],
+        ["ffmpeg", "-v", "error", *cut, "-i", str(wav_path), "-ac", "1", "-b:a", bitrate, "-f", "mp3", "pipe:1"],
         capture_output=True,
         check=True,
     )

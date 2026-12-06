@@ -23,15 +23,17 @@ def generate_candidates(
     round_index: int,
 ) -> list[Candidate]:
     out_dir.mkdir(parents=True, exist_ok=True)
-    result = client.run(
-        config.endpoint,
-        {
-            "prompt": prompt,
-            "image_size": config.image_size,
-            "num_images": config.num_candidates,
-            "output_format": config.output_format,
-        },
-    )
+    arguments = {
+        "prompt": prompt,
+        "image_size": config.image_size,
+        "num_images": config.num_candidates,
+        "output_format": config.output_format,
+    }
+    if config.num_inference_steps is not None:
+        arguments["num_inference_steps"] = config.num_inference_steps
+    if config.acceleration is not None:
+        arguments["acceleration"] = config.acceleration
+    result = client.run(config.endpoint, arguments)
     images = result.get("images") or []
     if not images:
         raise RuntimeError(f"{config.endpoint} returned no images")

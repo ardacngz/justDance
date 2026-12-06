@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -17,6 +18,7 @@ from justdance.schemas.character import CharacterFile, ImageInfo, Provenance, So
 from .analysis_view import load_analysis
 from .checks import Assessment, PoseDetector, assess_image
 from .config import CharacterConfig
+from .excerpt import pick_excerpt
 from .fal import FalClient, audio_data_uri
 from .generate import Candidate, generate_candidates
 from .listen import listen_and_design
@@ -67,15 +69,31 @@ def run_character_stage(
             log(f"Using the existing coach for {analysis.song.slug} (pass --reroll for a new one).")
             return cached
 
+    started = time.monotonic()
+
     # Step 1: music profile
     profile = build_profile(analysis)
     log(f"Profile: {profile.bpm:.0f} BPM, {profile.n_counts8} eight-counts")
 
-    # Step 2: listen + design
-    log(f"Listening with {config.listen.model} ...")
-    spec = listen_and_design(client, config.listen, audio_uri or audio_data_uri(audio_path), profile,
-                             max_attempts=listen_attempts)
-    log(f"Heard: {spec.heard.genre}, {spec.heard.era}; coach: {spec.character.summary}")
+    # Step 2: listen + design, on an excerpt of the song unless the caller passed audio
+    excerpt_note = None
+    if audio_uri is None:
+        excerpt = pick_excerpt(analysis, audio_path, config.listen.excerpt_seconds)
+        if excerpt is None:
+            audio_uri, heard = audio_data_uri(audio_path), "the whole song"
+        else:
+            audio_uri = audio_data_uri(audio_path, start_s=excerpt.start_s, duration_s=excerpt.duration_s)
+            excerpt_note = excerpt.note(analysis.song.duration_s)
+            heard = (f"a {excerpt.duration_s:.0f} s excerpt ({excerpt.start_s:.1f}-{excerpt.end_s:.1f} s, "
+                     f"loudest by {excerpt.source})")
+        log(f"Listening to {heard} with {config.listen.model} ...")
+    else:
+        log(f"Listening with {config.listen.model} ...")
+    step = time.monotonic()
+    spec = listen_and_design(client, config.listen, audio_uri, profile,
+                             max_attempts=listen_attempts, excerpt_note=excerpt_note)
+    log(f"Heard: {spec.heard.genre}, {spec.heard.era}; coach: {spec.character.summary} "
+        f"({time.monotonic() - step:.1f} s)")
 
     # Step 3: image prompt
     prompt = image_prompt(spec.character, config.framing.pose)
@@ -88,13 +106,16 @@ def run_character_stage(
     scored: list[tuple[Candidate, Assessment]] = []
     best: tuple[Candidate, Assessment] | None = None
     for round_index in range(config.image.max_rounds):
-        log(f"Generating {config.image.num_candidates} image(s), round {round_index + 1} ...")
+        log(f"Generating {config.image.num_candidates} image(s) with {config.image.endpoint}, "
+            f"round {round_index + 1} ...")
+        step = time.monotonic()
         round_scored = [
             (candidate, assess_image(candidate.path, detector, config.checks))
             for candidate in generate_candidates(client, config.image, prompt, candidates_dir, round_index)
         ]
         scored.extend(round_scored)
         passing = [pair for pair in round_scored if pair[1].checks.passed]
+        log(f"  {len(passing)} of {len(round_scored)} passed the checks ({time.monotonic() - step:.1f} s)")
         if passing:
             best = max(passing, key=lambda pair: pair[1].stance)
             break
@@ -143,5 +164,5 @@ def run_character_stage(
         provenance=Provenance(audio_model=config.listen.model, analysis_schema=analysis.schema_version),
     )
     (run_dir / CHARACTER_FILE).write_text(character.model_dump_json(indent=2), encoding="utf-8")
-    log(f"Wrote {run_dir / COACH_FILE} and {run_dir / CHARACTER_FILE}")
+    log(f"Wrote {run_dir / COACH_FILE} and {run_dir / CHARACTER_FILE} (total {time.monotonic() - started:.1f} s)")
     return character
