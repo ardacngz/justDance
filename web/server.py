@@ -45,6 +45,8 @@ RENDER_FILE = "render.json"
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,120}$")
 RENDER_STAGES = ("routine", "video", "assembly")
+# Longest trim a video is made from, in seconds (the page enforces it too).
+MAX_TRIM_S = 15.0
 
 
 def now() -> str:
@@ -183,6 +185,8 @@ class Store:
         if not (0 <= start_beat < end_beat <= len(beats)):
             raise ValueError(f"beats must be between 0 and {len(beats)}")
         end_time = beats[end_beat] if end_beat < len(beats) else analysis["tempo"]["grid_end_time"]
+        if end_time - beats[start_beat] > MAX_TRIM_S + 0.05:
+            raise ValueError(f"the trim is {end_time - beats[start_beat]:.1f} s; the maximum is {MAX_TRIM_S:.0f} s")
         rdir = render_dir(folder, start_beat, end_beat)
         rdir.mkdir(parents=True, exist_ok=True)
         path = rdir / RENDER_FILE
