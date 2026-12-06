@@ -672,6 +672,8 @@ function clipDetail(r, total) {
 
 // ---------- recent runs ----------
 
+const TRASH_ICON = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg>';
+
 async function refreshRecent() {
   let songs = [];
   try { songs = await api("/api/songs"); } catch (_) { return; }
@@ -681,24 +683,92 @@ async function refreshRecent() {
     box.innerHTML = '<div class="muted small">No songs yet</div>';
     return;
   }
-  songs.slice(0, 8).forEach((s) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "run" + (state.song && state.song.song_id === s.song_id ? " current" : "");
-    const a = s.analysis?.status || "waiting";
-    const renders = s.renders || [];
-    const ready = renders.filter((r) => r.stages?.assembly?.status === "done").length;
-    const meta = a === "failed" ? "analysis failed"
-      : a !== "done" ? "analysing the beat…"
-      : renders.length ? `${renders.length} trim${renders.length > 1 ? "s" : ""}${ready ? ` · ${ready} video${ready > 1 ? "s" : ""} ready` : ""}`
-      : "ready to trim";
-    const dot = a === "failed" ? "failed" : a !== "done" ? "running" : ready ? "done" : "";
-    btn.innerHTML = `<span class="dot ${dot}"></span><span class="text"><span class="name"></span><span class="meta"></span></span>`;
-    btn.querySelector(".name").textContent = s.name;
-    btn.querySelector(".meta").textContent = meta;
-    btn.addEventListener("click", () => openSong(s.song_id));
-    box.appendChild(btn);
+  songs.forEach((s) => box.appendChild(recentRow(s)));
+}
+
+function recentRow(s) {
+  const row = document.createElement("div");
+  row.className = "run-row";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "run" + (state.song && state.song.song_id === s.song_id ? " current" : "");
+  const a = s.analysis?.status || "waiting";
+  const renders = s.renders || [];
+  const ready = renders.filter((r) => r.stages?.assembly?.status === "done").length;
+  const meta = a === "failed" ? "analysis failed"
+    : a !== "done" ? "analysing the beat…"
+    : renders.length ? `${renders.length} trim${renders.length > 1 ? "s" : ""}${ready ? ` · ${ready} video${ready > 1 ? "s" : ""} ready` : ""}`
+    : "ready to trim";
+  const dot = a === "failed" ? "failed" : a !== "done" ? "running" : ready ? "done" : "";
+  btn.innerHTML = `<span class="dot ${dot}"></span><span class="text"><span class="name"></span><span class="meta"></span></span>`;
+  btn.querySelector(".name").textContent = s.name;
+  btn.querySelector(".meta").textContent = meta;
+  btn.addEventListener("click", () => openSong(s.song_id));
+
+  const del = document.createElement("button");
+  del.type = "button";
+  del.className = "run-delete";
+  del.innerHTML = TRASH_ICON;
+  del.title = "Delete this song";
+  del.setAttribute("aria-label", `Delete ${s.name}`);
+  del.addEventListener("click", () => askDelete(row, s));
+
+  row.append(btn, del);
+  return row;
+}
+
+// Ask in the row itself, so the user sees exactly which song goes.
+function askDelete(row, s) {
+  const n = (s.renders || []).length;
+  row.className = "run-row confirm";
+  row.innerHTML = `<div class="confirm-text"><span class="strong"></span>
+      <span class="meta">Removes the song, its analysis${n ? `, ${n} trim${n > 1 ? "s" : ""}` : ""} and any coach or clips. This can't be undone.</span></div>
+    <div class="confirm-actions">
+      <button type="button" class="btn-danger">Delete</button>
+      <button type="button" class="btn-ghost">Cancel</button>
+    </div>
+    <div class="confirm-error" role="alert"></div>`;
+  row.querySelector(".strong").textContent = `Delete “${s.name}”?`;
+  const [yes, no] = row.querySelectorAll("button");
+  no.addEventListener("click", refreshRecent);
+  yes.addEventListener("click", async () => {
+    yes.disabled = no.disabled = true;
+    yes.textContent = "Deleting…";
+    try {
+      await api(`/api/songs/${s.song_id}`, { method: "DELETE" });
+    } catch (e) {
+      row.querySelector(".confirm-error").textContent = `Could not delete: ${e.message}`;
+      yes.disabled = no.disabled = false;
+      yes.textContent = "Delete";
+      return;
+    }
+    if (state.song && state.song.song_id === s.song_id) clearSong();
+    refreshRecent();
   });
+  no.focus();
+}
+
+// Back to the empty page, as before any song was opened.
+function clearSong() {
+  stopPlayback();
+  closeProgress();
+  clearInterval(state.pollSong);
+  Object.assign(state, { song: null, audioBuffer: null, duration: 0, analysis: null, bounds: [], start: 0, end: 0, render: null });
+  audio.removeAttribute("src");
+  audio.load();
+  $("dropzone").hidden = false;
+  $("song-card").hidden = true;
+  $("replace-btn").hidden = true;
+  $("track-empty").hidden = false;
+  ["frame", "dim-left", "dim-right", "playhead"].forEach((id) => { $(id).hidden = true; });
+  $("play-btn").disabled = true;
+  $("reset-btn").disabled = true;
+  $("time-now").textContent = $("time-total").textContent = fmt(0);
+  $("stage-hint").textContent = "Start by uploading a song on the left";
+  drawTicks();
+  drawWave();
+  updateStats();
 }
 
 // ---------- wiring ----------
