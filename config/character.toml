@@ -10,17 +10,27 @@ temperature = 0.9
 max_tokens = 8000
 # newer Gemini models refuse requests with reasoning off
 reasoning = true
+# seconds of the song the model hears: the loudest stretch, aligned to 8-counts.
+# The whole song makes the model take in every second of audio. 0 = whole song.
+excerpt_seconds = 30
 
 [image]
 # fal text-to-image endpoint (compare 2-3 models in week 1, then set the winner here)
-endpoint = "fal-ai/flux/dev"
+# flux/schnell: 4 steps instead of flux/dev's 28, $0.003 vs $0.025 per megapixel.
+# Switch back to "fal-ai/flux/dev" if schnell's images are not good enough.
+endpoint = "fal-ai/flux/schnell"
 # agree with Tuna: the video model's first-frame shape
 image_size = "landscape_16_9"
 output_format = "png"
-# images generated per round; lower to 1 if most single images pass the checks
-num_candidates = 3
+# images generated per round. 1 = stop at the first image that passes the checks
+# (raise to 3 to choose the most neutral stance among several)
+num_candidates = 1
 # rounds before giving up and keeping the best-scoring image
-max_rounds = 2
+max_rounds = 3
+# optional, sent only when set: num_inference_steps (schnell 1-12, default 4),
+# acceleration ("none" | "regular" | "high"; faster, quality effect untested)
+# num_inference_steps = 4
+# acceleration = "regular"
 
 [framing]
 # start pose of every routine, from Sude's dictionary

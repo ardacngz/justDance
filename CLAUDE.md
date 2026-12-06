@@ -51,7 +51,7 @@ The user of this repo is usually **Ahmet**, the team lead. He prefers short, dir
 
 Reads `runs/<slug>/analysis.json` + `input.wav`, writes `runs/<slug>/coach.png`, `character.json`, `coach_candidates/` (+ `scores.json`).
 
-Steps: music profile from `analysis.json` (lenient reader `justdance/character/analysis_view.py`, extras optional) → one Gemini audio call via fal `openrouter/router/audio` (song sent as mono MP3 data URI; one retry on invalid JSON) → image prompt = fixed framing + the song's look (no preset characters) → candidates from `fal-ai/flux/dev` → checks with mediapipe pose (one person, full body, upright/facing camera) + background edge density → first passing image, else a second round, else best + warning. Cached by song sha256.
+Steps: music profile from `analysis.json` (lenient reader `justdance/character/analysis_view.py`, extras optional) → one Gemini audio call via fal `openrouter/router/audio` (only the loudest ~30 s, aligned to 8-counts, sent as a mono MP3 data URI; one retry on invalid JSON) → image prompt = fixed framing + the song's look (no preset characters) → candidates from `fal-ai/flux/schnell`, one at a time (was 3 per round from flux/dev; see the speed table in `character/README.md`) → checks with mediapipe pose (one person, full body, upright/facing camera) + background edge density → first passing image, else another round (up to 3), else best + warning. Cached by song sha256.
 
 Tests: `python -m pytest tests/character` (35 tests, fake fal client + fake pose detector; no key or network needed). Needs Python 3.11+.
 

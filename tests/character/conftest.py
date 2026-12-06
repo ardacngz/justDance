@@ -103,7 +103,12 @@ class FakeFal:
 
 @pytest.fixture
 def config() -> CharacterConfig:
-    return CharacterConfig()
+    """The multi-candidate setup most stage tests exercise: 3 images per round, 2 rounds.
+
+    The shipped default is 1 image per round (see test_faster.py)."""
+    c = CharacterConfig()
+    c.image.num_candidates, c.image.max_rounds = 3, 2
+    return c
 
 
 @pytest.fixture

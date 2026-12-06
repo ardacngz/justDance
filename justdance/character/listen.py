@@ -1,4 +1,4 @@
-"""Step 2: the audio LLM hears the song and designs the coach, in one call."""
+"""Step 2: the audio LLM hears the song (or an excerpt, see excerpt.py) and designs the coach, in one call."""
 
 from __future__ import annotations
 
@@ -64,9 +64,14 @@ def listen_and_design(
     audio_uri: str,
     profile: MusicProfile,
     max_attempts: int = 2,
+    excerpt_note: str | None = None,
 ) -> CharacterSpec:
-    """One call; on an invalid reply, one retry that includes the error. Then give up."""
-    prompt = USER_PROMPT.format(facts=profile.as_prompt_facts())
+    """One call; on an invalid reply, one retry that includes the error. Then give up.
+
+    `excerpt_note` tells the model it hears only part of the song (see excerpt.py).
+    """
+    facts = profile.as_prompt_facts() + (f"\n- {excerpt_note}" if excerpt_note else "")
+    prompt = USER_PROMPT.format(facts=facts)
     last_error: SpecError | None = None
 
     if max_attempts < 1:
