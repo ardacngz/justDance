@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from justdance.character.__main__ import resolve_run_dir
+from justdance.runs import song_id
 from justdance.character.stage import run_character_stage
 from justdance.schemas.character import CharacterFile
 
@@ -129,6 +130,11 @@ def test_missing_analysis_says_run_analysis_first(tmp_path, config):
 
 def test_resolve_run_dir(tmp_path):
     runs = tmp_path / "runs"
-    (runs / "my-song").mkdir(parents=True)
-    assert resolve_run_dir(runs / "my-song", runs) == runs / "my-song"
-    assert resolve_run_dir(Path("songs/my-song.mp3"), runs) == runs / "my-song"
+    (runs / "my-song-0a1b2c3d").mkdir(parents=True)
+    assert resolve_run_dir(runs / "my-song-0a1b2c3d", runs) == runs / "my-song-0a1b2c3d"
+
+    song = tmp_path / "songs" / "My Song.mp3"
+    song.parent.mkdir()
+    song.write_bytes(b"fake mp3")
+    assert resolve_run_dir(song, runs) == runs / song_id(song)
+    assert song_id(song).startswith("my-song-")

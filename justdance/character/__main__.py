@@ -1,8 +1,8 @@
 """python -m justdance.character <song file or run folder> [--reroll]
 
 Examples:
-    python -m justdance.character songs/my-song.mp3      # uses runs/my-song/
-    python -m justdance.character runs/my-song --reroll  # force a new coach
+    python -m justdance.character songs/my-song.mp3                # uses runs/my-song-<hash>/
+    python -m justdance.character runs/my-song-<hash> --reroll     # force a new coach
 """
 
 from __future__ import annotations
@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+
+from justdance.runs import RUNS_ROOT, song_dir
 
 from .checks import MediapipePoseDetector
 from .config import load_config
@@ -19,19 +21,16 @@ from .stage import ANALYSIS_FILE, AUDIO_FILE, run_character_stage
 
 
 def resolve_run_dir(target: Path, runs_root: Path) -> Path:
-    """A run folder is used as is; a song file maps to runs/<file name without extension>.
-
-    TODO: use Arda's slug function once it exists, so both stages agree on the folder name.
-    """
+    """A song folder is used as is; a song file maps to runs/<song-id>/, as in the analysis stage."""
     if target.is_dir():
         return target
-    return runs_root / target.stem
+    return song_dir(target, runs_root)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m justdance.character", description="Create the coach for one song.")
-    parser.add_argument("target", type=Path, help="song file, or its runs/<song_slug> folder")
-    parser.add_argument("--runs-root", type=Path, default=Path("runs"), help="where run folders live (default: runs)")
+    parser.add_argument("target", type=Path, help="song file, or its runs/<song-id> folder")
+    parser.add_argument("--runs-root", type=Path, default=RUNS_ROOT, help="where song folders live (default: runs)")
     parser.add_argument("--config", type=Path, default=None, help="config file (default: config/character.toml)")
     parser.add_argument("--reroll", action="store_true", help="make a new coach even if one exists")
     args = parser.parse_args(argv)

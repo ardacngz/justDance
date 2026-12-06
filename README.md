@@ -13,6 +13,8 @@ python -m justdance song.mp3
 3. **Render the moves** (`video/`): one clip per routine entry on fal, every clip starting from the same "coach" dancer image → `clips/`
 4. **Assemble** (`assembly/`): ffmpeg joins the clips and lays the original song over them → `just_dance.mp4`
 
+Every stage saves its files under `runs/<song-id>/`, one folder per song, with one `renders/<render-id>/` folder per trim: see [docs/STORAGE.md](docs/STORAGE.md).
+
 The routine only uses moves from the dictionary in `moves/moves.json`. Hand-written examples of every shared file are in `examples/`.
 
 ## Team
