@@ -27,6 +27,7 @@ def test_listen_sends_audio_prompt_and_model():
     assert endpoint == "openrouter/router/audio"
     assert args["audio_url"].startswith("data:audio/mpeg")
     assert args["model"] == "google/test-model"
+    assert args["reasoning"] is True  # newer Gemini models refuse requests without it
     assert "124 BPM" in args["prompt"]
     assert "original character" in args["system_prompt"]
 

@@ -80,6 +80,7 @@ def listen_and_design(
                 "model": config.model,
                 "temperature": config.temperature,
                 "max_tokens": config.max_tokens,
+                "reasoning": config.reasoning,
             },
         )
         try:

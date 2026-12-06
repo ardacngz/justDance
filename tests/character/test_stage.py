@@ -7,7 +7,9 @@ from justdance.character.__main__ import resolve_run_dir
 from justdance.character.stage import run_character_stage
 from justdance.schemas.character import CharacterFile
 
-from .conftest import VALID_SPEC, FakeDetector, FakeFal
+from justdance.character.checks import L_ANKLE, NOSE, R_ANKLE
+
+from .conftest import VALID_SPEC, FakeDetector, FakeFal, standing_pose
 
 AUDIO = "data:audio/mpeg;base64,AAA"
 
@@ -34,19 +36,39 @@ def test_happy_path_writes_coach_and_valid_character_json(run_dir, config):
     assert saved.warnings == []
     assert "Full-body shot" in saved.image.prompt
     assert saved.appearance_prompt
-    # first candidate passed, so the other two of the batch were never checked
+    # every candidate of the round is checked and scored; one round was enough
+    assert len(_image_calls(fal)) == 1
     scores = json.loads((run_dir / "coach_candidates" / "scores.json").read_text())
-    assert list(scores) == ["round0_0.png"]
+    assert list(scores) == ["round0_0.png", "round0_1.png", "round0_2.png"]
+    assert sum(entry["chosen"] for entry in scores.values()) == 1
+    assert all(0 <= entry["stance"] <= 1 for entry in scores.values())
 
 
-def test_picks_first_candidate_that_passes(run_dir, config):
-    # image 0 has a busy background, image 1 is good
+def test_skips_candidate_that_fails_a_check(run_dir, config):
+    # image 0 has a busy background, images 1 and 2 are good
     fal = FakeFal(busy_images={0})
     _run(run_dir, fal, config)
     scores = json.loads((run_dir / "coach_candidates" / "scores.json").read_text())
     assert scores["round0_0.png"]["plain_background"] is False
-    assert all(scores["round0_1.png"].values())
-    assert (run_dir / "coach.png").read_bytes() == (run_dir / "coach_candidates" / "round0_1.png").read_bytes()
+    assert scores["round0_0.png"]["chosen"] is False
+    assert scores["round0_1.png"]["chosen"] or scores["round0_2.png"]["chosen"]
+
+
+def test_picks_the_passing_candidate_closest_to_the_neutral_stance(run_dir, config):
+    # all three pass the checks; 0 has crossed legs, 1 turns its head, 2 is the neutral stance
+    detector = FakeDetector(
+        {
+            "round0_0.png": [standing_pose({L_ANKLE: (0.53, 0.92, 0.95), R_ANKLE: (0.47, 0.92, 0.95)})],
+            "round0_1.png": [standing_pose({NOSE: (0.56, 0.15, 0.99)})],
+            "round0_2.png": [standing_pose()],
+        }
+    )
+    result = _run(run_dir, FakeFal(), config, detector=detector)
+    scores = json.loads((run_dir / "coach_candidates" / "scores.json").read_text())
+    assert all(scores[f"round0_{i}.png"]["upright"] for i in range(3))
+    assert scores["round0_2.png"]["chosen"]
+    assert scores["round0_2.png"]["stance"] > max(scores["round0_0.png"]["stance"], scores["round0_1.png"]["stance"])
+    assert result.image.checks.passed and result.warnings == []
 
 
 def test_second_round_when_first_round_fails(run_dir, config):

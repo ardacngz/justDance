@@ -3,10 +3,15 @@ from justdance.character.checks import (
     L_HIP,
     R_ANKLE,
     R_HIP,
+    L_WRIST,
+    NOSE,
     R_SHOULDER,
+    assess_image,
     background_edge_share,
     check_image,
     full_body,
+    stance_score,
+    stance_scores,
     upright_facing_camera,
 )
 from justdance.character.config import ChecksConfig
@@ -73,3 +78,35 @@ def test_check_image_good(tmp_path):
     path = tmp_path / "good.png"
     write_plain_image(path)
     assert check_image(path, FakeDetector(), CFG).passed
+
+
+def test_neutral_stance_scores_near_one():
+    assert stance_score(standing_pose()) > 0.95
+
+
+def test_crossed_legs_lower_the_stance_score():
+    crossed = standing_pose({L_ANKLE: (0.53, 0.92, 0.95), R_ANKLE: (0.47, 0.92, 0.95)})
+    assert stance_scores(crossed)["feet_apart"] == 0.0
+    assert stance_score(crossed) < stance_score(standing_pose())
+
+
+def test_head_turned_lowers_the_stance_score():
+    turned = standing_pose({NOSE: (0.56, 0.15, 0.99)})
+    assert stance_scores(turned)["head"] < 0.3
+    assert stance_score(turned) < stance_score(standing_pose())
+
+
+def test_one_arm_raised_lowers_symmetry_and_arms_down():
+    raised = standing_pose({L_WRIST: (0.38, 0.20, 0.99)})
+    parts = stance_scores(raised)
+    assert parts["arms_down"] < 1.0
+    assert parts["symmetry"] < 1.0
+    assert stance_score(raised) < stance_score(standing_pose())
+
+
+def test_assess_image_gives_zero_stance_without_one_person(tmp_path):
+    path = tmp_path / "x.png"
+    write_plain_image(path)
+    result = assess_image(path, FakeDetector({"x.png": []}), CFG)
+    assert result.stance == 0.0
+    assert not result.checks.passed

@@ -4,9 +4,12 @@
 # fal endpoint that runs audio-capable LLMs
 endpoint = "openrouter/router/audio"
 # audio model used to hear the song and design the coach
-model = "google/gemini-2.5-flash"
+model = "google/gemini-3.8-flash"
 temperature = 0.9
-max_tokens = 2000
+# room for the model's reasoning tokens plus the JSON reply
+max_tokens = 8000
+# newer Gemini models refuse requests with reasoning off
+reasoning = true
 
 [image]
 # fal text-to-image endpoint (compare 2-3 models in week 1, then set the winner here)

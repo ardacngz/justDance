@@ -42,10 +42,16 @@ def standing_pose(overrides: dict[int, tuple[float, float, float]] | None = None
         0: (0.50, 0.15, 0.99),  # nose
         11: (0.42, 0.30, 0.99),
         12: (0.58, 0.30, 0.99),  # shoulders
+        13: (0.41, 0.43, 0.99),
+        14: (0.59, 0.43, 0.99),  # elbows
+        15: (0.42, 0.56, 0.99),
+        16: (0.58, 0.56, 0.99),  # wrists, arms down at the sides
         23: (0.45, 0.55, 0.99),
         24: (0.55, 0.55, 0.99),  # hips
-        27: (0.46, 0.92, 0.95),
-        28: (0.54, 0.92, 0.95),  # ankles
+        25: (0.455, 0.74, 0.99),
+        26: (0.545, 0.74, 0.99),  # knees
+        27: (0.45, 0.92, 0.95),
+        28: (0.55, 0.92, 0.95),  # ankles, hip-width apart
     }
     for idx, value in {**points, **(overrides or {})}.items():
         pose[idx] = Landmark(*value)

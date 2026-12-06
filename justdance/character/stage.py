@@ -12,10 +12,10 @@ import shutil
 from pathlib import Path
 from typing import Callable
 
-from justdance.schemas.character import CharacterFile, ImageChecks, ImageInfo, Provenance, SongRef
+from justdance.schemas.character import CharacterFile, ImageInfo, Provenance, SongRef
 
 from .analysis_view import load_analysis
-from .checks import PoseDetector, check_image
+from .checks import Assessment, PoseDetector, assess_image
 from .config import CharacterConfig
 from .fal import FalClient, audio_data_uri
 from .generate import Candidate, generate_candidates
@@ -78,34 +78,50 @@ def run_character_stage(
     # Step 3: image prompt
     prompt = image_prompt(spec.character, config.framing.pose)
 
-    # Steps 4 + 5: generate candidates, check them, stop at the first that passes
+    # Steps 4 + 5: generate a round of candidates and check all of them. Of the ones
+    # that pass, keep the one closest to the neutral stance; if none pass, try another round.
     candidates_dir = run_dir / CANDIDATES_DIR
     if candidates_dir.exists():
         shutil.rmtree(candidates_dir)
-    scored: list[tuple[Candidate, ImageChecks]] = []
-    best: tuple[Candidate, ImageChecks] | None = None
+    scored: list[tuple[Candidate, Assessment]] = []
+    best: tuple[Candidate, Assessment] | None = None
     for round_index in range(config.image.max_rounds):
         log(f"Generating {config.image.num_candidates} image(s), round {round_index + 1} ...")
-        for candidate in generate_candidates(client, config.image, prompt, candidates_dir, round_index):
-            checks = check_image(candidate.path, detector, config.checks)
-            scored.append((candidate, checks))
-            if checks.passed:
-                best = (candidate, checks)
-                break
-        if best:
+        round_scored = [
+            (candidate, assess_image(candidate.path, detector, config.checks))
+            for candidate in generate_candidates(client, config.image, prompt, candidates_dir, round_index)
+        ]
+        scored.extend(round_scored)
+        passing = [pair for pair in round_scored if pair[1].checks.passed]
+        if passing:
+            best = max(passing, key=lambda pair: pair[1].stance)
             break
 
     warnings: list[str] = []
     if best is None:
-        best = max(scored, key=lambda pair: pair[1].score)
-        failed = [name for name, ok in best[1].model_dump().items() if not ok]
+        best = max(scored, key=lambda pair: pair[1].rank)
+        failed = [name for name, ok in best[1].checks.model_dump().items() if not ok]
         warnings.append(f"no candidate passed every image check; kept the best one (failed: {', '.join(failed)})")
         log("Warning: " + warnings[-1])
 
-    chosen, checks = best
+    chosen, assessment = best
+    checks = assessment.checks
+    log(f"Kept {chosen.path.name} (stance {assessment.stance:.2f})")
     shutil.copyfile(chosen.path, run_dir / COACH_FILE)
     (candidates_dir / "scores.json").write_text(
-        json.dumps({c.path.name: ch.model_dump() for c, ch in scored}, indent=2), encoding="utf-8"
+        json.dumps(
+            {
+                c.path.name: {
+                    **a.checks.model_dump(),
+                    "stance": round(a.stance, 3),
+                    "stance_parts": {k: round(v, 3) for k, v in a.stance_parts.items()},
+                    "chosen": c is chosen,
+                }
+                for c, a in scored
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
     )
 
     # Step 6: character.json

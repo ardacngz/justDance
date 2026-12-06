@@ -3,12 +3,17 @@
 Four checks (character/PLAN.md, step 5): one person, full body in frame,
 standing upright facing the camera, plain background. The pose detector is
 behind a small interface so tests can use a fake one.
+
+The checks only pass or fail. A stance score (0..1) ranks the images that pass:
+how close the pose is to the neutral start pose (facing the camera, left/right
+symmetric, feet apart, arms down). Symmetry matters because left/right moves
+are made by mirroring video.
 """
 
 from __future__ import annotations
 
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol, Sequence
 
@@ -22,8 +27,19 @@ from .config import ChecksConfig
 # mediapipe pose landmark indices
 NOSE = 0
 L_SHOULDER, R_SHOULDER = 11, 12
+L_ELBOW, R_ELBOW = 13, 14
+L_WRIST, R_WRIST = 15, 16
 L_HIP, R_HIP = 23, 24
+L_KNEE, R_KNEE = 25, 26
 L_ANKLE, R_ANKLE = 27, 28
+MIRROR_PAIRS = [
+    (L_SHOULDER, R_SHOULDER),
+    (L_ELBOW, R_ELBOW),
+    (L_WRIST, R_WRIST),
+    (L_HIP, R_HIP),
+    (L_KNEE, R_KNEE),
+    (L_ANKLE, R_ANKLE),
+]
 
 EDGE_MARGIN = 0.01  # a landmark this close to the image border counts as cut off
 
@@ -103,6 +119,55 @@ def upright_facing_camera(pose: Pose) -> bool:
     return True
 
 
+def _ramp(value: float, zero_at: float, one_at: float) -> float:
+    """0 at zero_at, 1 at one_at, linear between, clamped."""
+    t = (value - zero_at) / (one_at - zero_at)
+    return max(0.0, min(1.0, t))
+
+
+def stance_scores(pose: Pose) -> dict[str, float]:
+    """Per-part closeness to the neutral stance, each 0..1 (1 = ideal).
+
+    Ratios use the torso length or hip width, so they do not depend on image size.
+    """
+    ls, rs, lh, rh = pose[L_SHOULDER], pose[R_SHOULDER], pose[L_HIP], pose[R_HIP]
+    shoulder_x, shoulder_y = (ls.x + rs.x) / 2, (ls.y + rs.y) / 2
+    hip_x, hip_y = (lh.x + rh.x) / 2, (lh.y + rh.y) / 2
+    torso = hip_y - shoulder_y
+    if torso <= 0:
+        return {"facing": 0.0, "head": 0.0, "symmetry": 0.0, "feet_apart": 0.0, "arms_down": 0.0}
+    shoulder_w = abs(ls.x - rs.x)
+    hip_w = lh.x - rh.x  # signed: crossed legs flip the sign of the ankle spread below
+
+    # body square to the camera: wide shoulders for the torso length
+    # (mediapipe gives about 0.38 for a frontal body; a 3/4 turn drops toward 0.25)
+    facing = _ramp(shoulder_w / torso, 0.25, 0.38)
+    # head turned or tilted: nose off the shoulder midline
+    head = 1 - _ramp(abs(pose[NOSE].x - shoulder_x) / max(shoulder_w, 1e-6), 0.05, 0.35)
+    # left/right mirror: each pair equally far from the midline and at the same height
+    errors = [
+        (abs((pose[a].x - hip_x) + (pose[b].x - hip_x)) + abs(pose[a].y - pose[b].y)) / torso
+        for a, b in MIRROR_PAIRS
+    ]
+    symmetry = 1 - _ramp(sum(errors) / len(errors), 0.05, 0.3)
+    # feet apart, same side as their hip: about 1-2.5 hip widths
+    if abs(hip_w) < 1e-6:
+        feet_apart = 0.0
+    else:
+        spread = (pose[L_ANKLE].x - pose[R_ANKLE].x) / hip_w
+        feet_apart = min(_ramp(spread, 0.3, 1.0), 1 - _ramp(spread, 2.5, 4.0))
+    # wrists hang below the elbows, around hip height
+    arms_down = sum(
+        _ramp((pose[w].y - shoulder_y) / torso, 0.5, 0.85) for w in (L_WRIST, R_WRIST)
+    ) / 2
+    return {"facing": facing, "head": head, "symmetry": symmetry, "feet_apart": feet_apart, "arms_down": arms_down}
+
+
+def stance_score(pose: Pose) -> float:
+    parts = stance_scores(pose)
+    return sum(parts.values()) / len(parts)
+
+
 def background_edge_share(image_path: Path, pose: Pose | None) -> float:
     """Share of edge pixels outside the person. Low = plain background."""
     gray = cv2.imread(str(image_path), cv2.IMREAD_GRAYSCALE)
@@ -122,12 +187,31 @@ def background_edge_share(image_path: Path, pose: Pose | None) -> float:
     return float(edges[mask].mean())
 
 
-def check_image(image_path: Path, detector: PoseDetector, config: ChecksConfig) -> ImageChecks:
+@dataclass
+class Assessment:
+    checks: ImageChecks
+    stance: float  # 0..1, ranks images that pass; 0 when there is not exactly one person
+    stance_parts: dict[str, float] = field(default_factory=dict)
+
+    @property
+    def rank(self) -> tuple[int, float]:
+        """Sort key: more checks passed first, then the closer stance."""
+        return (self.checks.score, self.stance)
+
+
+def assess_image(image_path: Path, detector: PoseDetector, config: ChecksConfig) -> Assessment:
     poses = detector.detect(image_path)
     pose = poses[0] if len(poses) == 1 else None
-    return ImageChecks(
+    checks = ImageChecks(
         one_person=len(poses) == 1,
         full_body=bool(pose) and full_body(pose, config.min_visibility),
         upright=bool(pose) and upright_facing_camera(pose),
         plain_background=background_edge_share(image_path, pose) <= config.max_background_edges,
     )
+    parts = stance_scores(pose) if pose else {}
+    stance = sum(parts.values()) / len(parts) if parts else 0.0
+    return Assessment(checks=checks, stance=stance, stance_parts=parts)
+
+
+def check_image(image_path: Path, detector: PoseDetector, config: ChecksConfig) -> ImageChecks:
+    return assess_image(image_path, detector, config).checks

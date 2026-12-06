@@ -12,9 +12,11 @@ DEFAULT_PATH = Path(__file__).resolve().parents[2] / "config" / "character.toml"
 
 class ListenConfig(BaseModel):
     endpoint: str = "openrouter/router/audio"
-    model: str = "google/gemini-2.5-flash"
+    model: str = "google/gemini-3.8-flash"
     temperature: float = 0.9
-    max_tokens: int = 2000
+    max_tokens: int = 8000
+    # newer Gemini models refuse requests with reasoning off
+    reasoning: bool = True
 
 
 class ImageConfig(BaseModel):
