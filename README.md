@@ -1,6 +1,22 @@
-# justDance choreography POC
+# justDance
 
-This repository contains a deterministic beat-aligned choreography planner and an optional Gemini choreography refinement stage. It consumes Team 1's `analysis.json`, its exact matching WAV, and the shared root `moves.json`. The output is structured movement choreography. This branch does not analyze audio, create video prompts, or generate videos.
+This repository contains collaborating stages for a Just Dance style pipeline. This branch includes a beat-aligned choreography planner and optional Gemini-based choreography refinement, alongside the character coach stage merged from `main`.
+
+## Pipeline and team ownership
+
+1. `analysis/`: normalize a song and create validated beat/count analysis.
+2. This branch's `choreograph` and `refine` commands: create a structured movement sequence; no video prompt is generated here.
+3. `character/`: listen to the song, design an original coach and generate/check its reference image.
+4. `routine/`, `video/`, and `assembly/`: downstream stages described in [docs/PLAN.md](docs/PLAN.md).
+
+The analysis command writes to `output/<song_slug>/` by default; pass that folder to the character stage:
+
+```bash
+python -m analysis analyze songs/my-song.mp3
+python -m justdance character output/my-song
+```
+
+The character stage uses fal.ai and image candidates can incur charges. `--reroll` bypasses its cache. Do not use that command as part of a dry-run.
 
 ## Setup
 
@@ -11,59 +27,48 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Set `GEMINI_API_KEY` in `.env` only when you intend to run the Gemini refiner. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Credentials are never written to output artifacts. The default `refine` command is a local dry-run; one model request is sent only with `--run`.
+Configure `GEMINI_API_KEY` only for Gemini refinement and `FAL_KEY` only for character/image generation. Keep both values in the ignored `.env`; never commit or print them. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`.
 
-## Deterministic baseline
+## Deterministic choreography baseline
 
 ```bash
 python -m justdance choreograph runs/my-song/analysis.json \
   --audio runs/my-song/input.wav --difficulty easy --seed 42
 ```
 
-The CLI validates the WAV SHA256, PCM encoding, sample rate and duration. The canonical movement library has 100 numeric-ID entries in `moves.json`. Its schema uses a single `counts` duration (currently 8 for every move), semantic definitions, neutral start/end poses and posture. No competing move definitions are maintained. Difficulty is a documented local heuristic because the shared file has no difficulty field. Physical support-foot and spatial transition claims are not made because those fields are absent.
+The command validates the WAV SHA256, PCM format, sample rate and duration. It uses the shared root `moves.json` as the movement source; current canonical moves all last 8 counts. Difficulty is a documented local heuristic because the shared schema has no difficulty field. Unsupported partial phrases are held neutrally rather than shortening a move.
 
-## Gemini refinement
+## Gemini choreography refinement
 
-Text only (analysis, canonical semantic move catalog and baseline choreography):
+Text mode uses analysis, the canonical semantic move catalog and the deterministic baseline:
 
 ```bash
 python -m justdance refine runs/my-song/analysis.json \
   --audio runs/my-song/input.wav --mode llm-text --difficulty easy --seed 42
 ```
 
-Audio aware (same payload plus original WAV inline, unchanged):
+Audio mode includes the same inputs plus the unchanged WAV (maximum 30 seconds):
 
 ```bash
 python -m justdance refine runs/my-song/analysis.json \
   --audio runs/my-song/input.wav --mode llm-audio --difficulty easy --seed 42
 ```
 
-Both modes accept clips up to 30 seconds, `--model`, `--max-phrases`, `--library`, `--mapping`, `--output`, and `--max-output-tokens`. Add `--run` to submit exactly one request. The input WAV is checked against analysis metadata in either mode; only `llm-audio` sends its bytes to Gemini. No transcription step is performed.
+Refinement is a dry-run by default. Add `--run` to submit one Gemini request. The model may propose canonical move IDs and beat spans only; all timestamps and action descriptions are rebuilt and validated locally.
 
-Example explicit submission:
+## Strategy comparison
 
-```bash
-python -m justdance refine runs/my-song/analysis.json \
-  --audio runs/my-song/input.wav --mode llm-audio --difficulty easy --seed 42 --run
-```
-
-The refiner can select only canonical movement IDs. The program checks every phrase for exact beat coverage, allowed duration, difficulty, posture, source-grid timing and defined pose transitions. All timestamps and movement semantics are rebuilt locally. Invalid proposals are rejected and the deterministic baseline remains available. Library suggestions are recorded separately and never applied. The prompt is versioned at `prompts/choreography_refiner.txt`.
-
-## Compare strategies on the same clip
-
-Prepare a timestamped, non-overwriting comparison folder without sending Gemini requests:
+Prepare a new, non-overwriting comparison directory without model calls:
 
 ```bash
 python -m justdance compare runs/my-song/analysis.json \
   --audio runs/my-song/input.wav --difficulty easy --seed 42
 ```
 
-This saves the shared baseline, both sanitized request payloads, and a side-by-side `comparison.md` with beat ranges, movement transitions, repetitions, model rationale fields, latency and token-based cost estimates when available. To submit one Gemini Text and one Gemini Audio request using that same baseline, add `--run`. Each invocation gets a new folder under `runs/<song>/comparisons/`; those potentially private experiment outputs are git-ignored.
-
-Outputs are written alongside the analysis by default: `choreography_baseline.json`, final `choreography.json`, `choreography_refinement_response.json`, metadata, timeline PNG and text summary. Dry-run writes only the deterministic baseline and describes the would-be request without contacting Gemini.
+This shares one initial choreography and seed across Rule-based, Gemini Text and Gemini Audio, then writes `comparison.md` with movements, beat spans, transitions, repetitions, reasoning, latency and token-based cost estimates when available. Add `--run` to submit exactly one request for each Gemini mode. Result folders are timestamped and git-ignored to avoid overwrites and accidental commits of private experiment data.
 
 ## Limitations
 
-The shared move library currently defines only 8-count moves. A partial phrase becomes an explicit neutral hold. Its current `moves.json` does not define support foot, orientation, detailed beat actions or spatial displacement. Those aspects cannot be validated. Structural correctness is not proof of dance quality, physical feasibility, or that a future video model will reproduce the routine. Audio-aware model quality is subjective and must be evaluated by listening and human review.
+The movement library currently defines 8-count moves and lacks supporting-foot, body-orientation, beat-level-action and spatial-displacement metadata. The engine cannot validate those properties. Structural validation does not prove subjective musicality, biomechanical feasibility or future video reproducibility. The character stage generates an image for a neutral full-body coach; it does not edit existing images in-place.
 
-See [docs/choreography_generation.md](docs/choreography_generation.md) for the architecture and evaluation boundaries.
+See [docs/choreography_generation.md](docs/choreography_generation.md), [character/README.md](character/README.md), and [analysis/README.md](analysis/README.md) for stage details.

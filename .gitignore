@@ -17,4 +17,6 @@ dist/
 **/*.egg-info/
 songs/*
 !songs/.gitkeep
+runs/
+models/
 runs/*/comparisons/

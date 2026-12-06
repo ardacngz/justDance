@@ -2,11 +2,11 @@
 
 ## Overview
 
-justDance turns a song into a Just Dance-style video of a dancer performing a solo routine. The song is the only input. The routine is written first as a text manifest built from a fixed move dictionary, then rendered to video on fal.ai.
+justDance turns a song into a Just Dance-style video of a dancer performing a solo routine. The song is the only input. The routine is written first as a text file built from a fixed move dictionary, then rendered to video on fal.ai.
 
 1. **Analyze the song**: beats, BPM, 8-beat phrases and energy, with librosa.
-2. **Write the routine**: an audio LLM (Gemini via fal's `openrouter/router/audio`) picks moves from the dictionary for each phrase and outputs `manifest.json`.
-3. **Render the moves**: one clip per manifest entry on fal (LTX-2.3 audio-to-video, or Kling Motion Control with a reference clip per move), starting every clip from the same dancer: one fixed "coach" image generated once for the project, so the dancer looks the same in every song.
+2. **Write the routine**: an audio LLM (Gemini via fal's `openrouter/router/audio`) picks moves from the dictionary for each phrase and outputs `routine.json`.
+3. **Render the moves**: one clip per routine entry on fal (LTX-2.3 audio-to-video, or Kling Motion Control with a reference clip per move), starting every clip from the same dancer: one fixed "coach" image generated once for the project, so the dancer looks the same in every song.
 4. **Assemble**: ffmpeg joins the clips, lays the original song back over them, and the player shows upcoming moves on screen.
 
 ## Shared file formats
@@ -17,8 +17,8 @@ The stages talk to each other only through these files. Examples of each are in 
 | --- | --- | --- | --- |
 | `analysis.json` | Arda | Sude, İrem | BPM, beat times, phrases `[{id, start, end, energy}]`, one audio slice per phrase |
 | `moves.json` | Sude | İrem, Tuna, Ahmet | The move dictionary: every move the routine may use |
-| `manifest.json` | İrem | Tuna, Ahmet | The routine: dictionary moves with start and end times |
-| `clips/move_XX.mp4` | Tuna | Ahmet | One video clip per manifest entry |
+| `routine.json` | İrem | Tuna, Ahmet | The routine: dictionary moves with start and end times |
+| `clips/move_XX.mp4` | Tuna | Ahmet | One video clip per routine entry |
 | `just_dance.mp4` | Ahmet | everyone | Final video with the original song |
 
 ### Move dictionary entry
@@ -37,9 +37,9 @@ The stages talk to each other only through these files. Examples of each are in 
 }
 ```
 
-`prompt` is the text the video model receives. `start_pose` and `end_pose` let the manifest only chain moves that flow into each other. `mirror` gives left/right variants for free.
+`prompt` is the text the video model receives. `start_pose` and `end_pose` let the routine only chain moves that flow into each other. `mirror` gives left/right variants for free.
 
-### Manifest
+### Routine
 
 ```json
 {
@@ -53,7 +53,7 @@ The stages talk to each other only through these files. Examples of each are in 
 }
 ```
 
-The validator (`manifest/validate.py`) rejects a manifest if a move is not in the dictionary, a duration does not match the move's beat count, or one move's end pose differs from the next move's start pose.
+The validator (`routine/validate.py`) rejects a routine if a move is not in the dictionary, a duration does not match the move's beat count, or one move's end pose differs from the next move's start pose.
 
 ## Team and responsibilities
 
@@ -75,16 +75,16 @@ Each person owns one stage and one folder. Ahmet leads, owns integration, and is
 - [ ] Test each move's `prompt` on fal and rewrite or drop moves the model can't perform
 - [ ] Add mirrored left/right variants
 
-### İrem — manifest generator (`manifest/`)
+### İrem — routine generator (`routine/`)
 
 - [ ] Send the song, `analysis.json` and `moves.json` to Gemini via fal's `openrouter/router/audio`
 - [ ] Write the prompt: match energy, limit repeats, repeat the chorus routine like a real Just Dance song
 - [ ] Extend the validator (move exists, durations match beats, poses chain)
-- [ ] Retry or repair when the LLM returns an invalid manifest
+- [ ] Retry or repair when the LLM returns an invalid routine
 
 ### Tuna — video generation (`video/`)
 
-- [ ] Generate one clip per manifest entry with LTX-2.3 audio-to-video on fal
+- [ ] Generate one clip per routine entry with LTX-2.3 audio-to-video on fal
 - [ ] Generate the coach image once on fal, start every clip from it, and chain each clip's last frame into the next
 - [ ] Cache clips and track the cost of each run
 - [ ] Compare against Kling Motion Control with one reference clip per move
@@ -102,7 +102,7 @@ Each person owns one stage and one folder. Ahmet leads, owns integration, and is
 | Week | Phase | Gate at the end |
 | --- | --- | --- |
 | 1 | Build in parallel: skeleton + examples on day 1, each stage built against the example files | Every stage runs on the example files |
-| 2 | Connect the stages: real files flow from song to manifest to clips, fix format mismatches | **First full video from one song** |
+| 2 | Connect the stages: real files flow from song to routine to clips, fix format mismatches | **First full video from one song** |
 | 3 | Improve quality: better prompts and moves, less drift between clips, Just Dance-style player | Demo on three songs of different tempos |
 
 ## Repo structure
@@ -111,7 +111,7 @@ Each person owns one stage and one folder. Ahmet leads, owns integration, and is
 justDance/
 ├── analysis/      Arda: beats, phrases, audio slices
 ├── moves/         Sude: moves.json + pose list
-├── manifest/      İrem: LLM prompt + validator
+├── routine/       İrem: LLM prompt + validator
 ├── video/         Tuna: fal calls, caching, coach image
 ├── assembly/      Ahmet: ffmpeg + player
 ├── examples/      hand-written example of every shared file

@@ -47,7 +47,7 @@ All files go in `runs/<song_slug>/`, next to Arda's. Each step can be re-run on 
 
 ## Step 1 — Music profile from `analysis.json`
 
-**Tool:** our own code (`src/justdance/character/profile.py`), reading Arda's file with his pydantic model from `src/justdance/schemas/analysis.py`
+**Tool:** our own code (`justdance/character/profile.py`), reading Arda's file through a lenient read-only model (`justdance/character/analysis_view.py`) until his own model lands in `justdance/schemas/analysis.py`
 
 > **Input:** `analysis.json`
 >
@@ -70,7 +70,7 @@ Missing optional fields never fail this step. The profile just has fewer facts i
 
 ## Step 2 — Listen and design the character
 
-**Tool:** `fal-client` calling `openrouter/router/audio` with a Gemini audio model
+**Tool:** plain HTTP to fal's `openrouter/router/audio` with a Gemini audio model (the song is sent as a small mono MP3 data URI, so nothing is uploaded first)
 
 > **Input:** `input.wav` + `music_profile`
 >
@@ -113,11 +113,13 @@ Keeping the framing separate means a song can change *who* the coach is but neve
 
 ## Step 4 — Generate candidates
 
-**Tool:** `fal-client` calling a text-to-image model on fal
+**Tool:** plain HTTP to a text-to-image model on fal
 
 > **Input:** the image prompt
 >
-> **Output:** 3 candidate images + the seed of each, in `coach_candidates/`
+> **Output:** `num_candidates` images per round (config, default 3), in `coach_candidates/`
+
+The default of 3 is a starting guess. In week 1, generate about 20 coaches and measure how often a single image passes all four checks: if 90% or more do, set `num_candidates = 1` and rely on the second round for the rest.
 
 Which model: test 2–3 text-to-image models on fal in week 1 with the same five specs, and pick the one that keeps full-body framing most reliably. Write the chosen model ID in a config file, not in the code.
 
@@ -206,7 +208,7 @@ Pick the first candidate that passes all four. If none pass, generate one more r
 
 ## Setup
 
-Same environment as Arda's stage (`uv`, Python 3.11), plus: `fal-client`, `mediapipe`, `pillow`, and `FAL_KEY` in `.env`.
+Same environment as Arda's stage (`uv`, Python 3.11), plus: `requests`, `mediapipe`, `opencv-python`, `pillow`, and `FAL_KEY` in `.env`. The mediapipe pose model downloads to `models/` on first run.
 
 ## Open questions for review
 

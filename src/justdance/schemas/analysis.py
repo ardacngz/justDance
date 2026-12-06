@@ -31,7 +31,8 @@ class TempoInfo(FlexibleModel):
 class Beat(FlexibleModel):
     index: int = Field(ge=0)
     time: float = Field(ge=0)
-    bar: int = Field(ge=0)
+    # Team 1's current schema marks pickup beats with bar=-1.
+    bar: int = Field(ge=-1)
     beat_in_bar: int = Field(ge=1)
     is_downbeat: bool
     count8: int = Field(ge=0)

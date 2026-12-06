@@ -1,0 +1,145 @@
+"""Runs the whole character stage for one song (character/PLAN.md, steps 1-6).
+
+Reads  runs/<song_slug>/analysis.json and input.wav   (from Arda's stage)
+Writes runs/<song_slug>/coach.png, character.json     (for Tuna's stage)
+       runs/<song_slug>/coach_candidates/             (every image tried, for debugging)
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+from typing import Callable
+
+from justdance.schemas.character import CharacterFile, ImageInfo, Provenance, SongRef
+
+from .analysis_view import load_analysis
+from .checks import Assessment, PoseDetector, assess_image
+from .config import CharacterConfig
+from .fal import FalClient, audio_data_uri
+from .generate import Candidate, generate_candidates
+from .listen import listen_and_design
+from .profile import build_profile
+from .prompt import appearance_prompt, image_prompt
+
+ANALYSIS_FILE = "analysis.json"
+AUDIO_FILE = "input.wav"
+COACH_FILE = "coach.png"
+CHARACTER_FILE = "character.json"
+CANDIDATES_DIR = "coach_candidates"
+
+Log = Callable[[str], None]
+
+
+def _cached(run_dir: Path, sha256: str) -> CharacterFile | None:
+    path = run_dir / CHARACTER_FILE
+    if not path.exists() or not (run_dir / COACH_FILE).exists():
+        return None
+    try:
+        existing = CharacterFile.model_validate_json(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return None
+    return existing if existing.song.sha256 == sha256 else None
+
+
+def run_character_stage(
+    run_dir: Path,
+    client: FalClient,
+    detector: PoseDetector,
+    config: CharacterConfig,
+    reroll: bool = False,
+    log: Log = print,
+    audio_uri: str | None = None,
+) -> CharacterFile:
+    analysis_path = run_dir / ANALYSIS_FILE
+    audio_path = run_dir / AUDIO_FILE
+    for path in (analysis_path, audio_path):
+        if not path.exists():
+            raise FileNotFoundError(f"{path} is missing. Run the analysis stage first.")
+
+    analysis = load_analysis(analysis_path)
+
+    if not reroll:
+        cached = _cached(run_dir, analysis.song.sha256)
+        if cached is not None:
+            log(f"Using the existing coach for {analysis.song.slug} (pass --reroll for a new one).")
+            return cached
+
+    # Step 1: music profile
+    profile = build_profile(analysis)
+    log(f"Profile: {profile.bpm:.0f} BPM, {profile.n_counts8} eight-counts")
+
+    # Step 2: listen + design
+    log(f"Listening with {config.listen.model} ...")
+    spec = listen_and_design(client, config.listen, audio_uri or audio_data_uri(audio_path), profile)
+    log(f"Heard: {spec.heard.genre}, {spec.heard.era}; coach: {spec.character.summary}")
+
+    # Step 3: image prompt
+    prompt = image_prompt(spec.character, config.framing.pose)
+
+    # Steps 4 + 5: generate a round of candidates and check all of them. Of the ones
+    # that pass, keep the one closest to the neutral stance; if none pass, try another round.
+    candidates_dir = run_dir / CANDIDATES_DIR
+    if candidates_dir.exists():
+        shutil.rmtree(candidates_dir)
+    scored: list[tuple[Candidate, Assessment]] = []
+    best: tuple[Candidate, Assessment] | None = None
+    for round_index in range(config.image.max_rounds):
+        log(f"Generating {config.image.num_candidates} image(s), round {round_index + 1} ...")
+        round_scored = [
+            (candidate, assess_image(candidate.path, detector, config.checks))
+            for candidate in generate_candidates(client, config.image, prompt, candidates_dir, round_index)
+        ]
+        scored.extend(round_scored)
+        passing = [pair for pair in round_scored if pair[1].checks.passed]
+        if passing:
+            best = max(passing, key=lambda pair: pair[1].stance)
+            break
+
+    warnings: list[str] = []
+    if best is None:
+        best = max(scored, key=lambda pair: pair[1].rank)
+        failed = [name for name, ok in best[1].checks.model_dump().items() if not ok]
+        warnings.append(f"no candidate passed every image check; kept the best one (failed: {', '.join(failed)})")
+        log("Warning: " + warnings[-1])
+
+    chosen, assessment = best
+    checks = assessment.checks
+    log(f"Kept {chosen.path.name} (stance {assessment.stance:.2f})")
+    shutil.copyfile(chosen.path, run_dir / COACH_FILE)
+    (candidates_dir / "scores.json").write_text(
+        json.dumps(
+            {
+                c.path.name: {
+                    **a.checks.model_dump(),
+                    "stance": round(a.stance, 3),
+                    "stance_parts": {k: round(v, 3) for k, v in a.stance_parts.items()},
+                    "chosen": c is chosen,
+                }
+                for c, a in scored
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    # Step 6: character.json
+    character = CharacterFile(
+        song=SongRef(slug=analysis.song.slug, sha256=analysis.song.sha256),
+        heard=spec.heard,
+        character=spec.character,
+        image=ImageInfo(
+            file=COACH_FILE,
+            prompt=prompt,
+            model=config.image.endpoint,
+            seed=chosen.seed,
+            checks=checks,
+        ),
+        appearance_prompt=appearance_prompt(spec.character),
+        warnings=warnings,
+        provenance=Provenance(audio_model=config.listen.model, analysis_schema=analysis.schema_version),
+    )
+    (run_dir / CHARACTER_FILE).write_text(character.model_dump_json(indent=2), encoding="utf-8")
+    log(f"Wrote {run_dir / COACH_FILE} and {run_dir / CHARACTER_FILE}")
+    return character

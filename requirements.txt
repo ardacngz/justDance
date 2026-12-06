@@ -1,11 +1,24 @@
+# Shared/runtime
+numpy>=1.26,<2.0
+pydantic>=2.12.5,<3
+python-dotenv
+requests
+
+# Audio analysis
 librosa>=0.10,<1.0
 soundfile
-numpy>=1.26,<2.0
 scipy>=1.13,<1.16
+
+# Character generation and validation
+mediapipe
+opencv-python
+pillow
 fal-client
-python-dotenv
-pydantic>=2.6,<3
-matplotlib>=3.7
-pytest>=8
+
+# Choreography refinement
 google-genai>=2.9.0
 tenacity>=8.2.3,<9.0
+matplotlib>=3.7
+
+# Tests
+pytest>=8
