@@ -1,0 +1,167 @@
+"""Tests for step 4 (analysis/build.py, analysis/schema.py)."""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import shutil
+from pathlib import Path
+
+import numpy as np
+import pytest
+from pydantic import ValidationError
+
+from analysis import beats as B
+from analysis.audio import AudioInfo
+from analysis.build import build_analysis, json_schema, write_analysis
+from analysis.grid import build_grid
+from analysis.schema import SCHEMA_VERSION, AnalysisFile
+from analysis.tests.synth import make_song
+
+SCHEMA_FILE = Path(__file__).parents[1] / "analysis.schema.json"
+
+
+def make_inputs(n=35, pickup=3, ibi=0.48, start=0.4237):
+    times = start + np.arange(n) * ibi
+    beats = B.clean_beats(times, times[pickup::4])
+    grid = build_grid(beats.beats, beats.downbeats, beats.median_ibi_s, duration=times[-1] + 2.0)
+    audio = AudioInfo(source=Path("songs/My Song.mp3"), path=Path("out/input.wav"), slug="my-song",
+                      sha256="ab" * 32, duration_s=float(times[-1] + 2.0), sample_rate=44100,
+                      channels=2, frames=int((times[-1] + 2.0) * 44100), source_duration_s=None)
+    return audio, beats, grid
+
+
+@pytest.fixture
+def valid() -> dict:
+    return build_analysis(*make_inputs()).model_dump(mode="json")
+
+
+def rejects(data: dict, message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        AnalysisFile.model_validate(data)
+
+
+# ------------------------------------------------------------ building
+
+
+def test_build_produces_a_valid_file(valid):
+    assert valid["schema_version"] == SCHEMA_VERSION
+    assert valid["song"]["source"] == "My Song.mp3"  # file name only, no folders
+    assert valid["tempo"]["meter"] == 4
+    assert valid["tempo"]["bpm"] == pytest.approx(125.0, abs=0.01)
+    assert valid["counts8"][0]["is_pickup"] and valid["counts8"][0]["n_beats"] == 3
+    assert valid["beats"][3]["is_downbeat"] and valid["beats"][3]["bar"] == 0
+    assert valid["provenance"]["beats_algorithm_version"] == B.ALGORITHM_VERSION
+
+
+def test_times_are_rounded_to_milliseconds(valid):
+    times = [b["time"] for b in valid["beats"]]
+    times += [s[k] for s in valid["bars"] + valid["counts8"] for k in ("start_time", "end_time")]
+    times += [valid["tempo"]["grid_start_time"], valid["tempo"]["grid_end_time"]]
+    assert all(round(t, 3) == t for t in times)
+
+
+def test_written_file_round_trips(tmp_path):
+    analysis = build_analysis(*make_inputs())
+    path = write_analysis(analysis, tmp_path / "analysis.json")
+    assert AnalysisFile.model_validate_json(path.read_text()) == analysis
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["analysis.json"]
+
+
+def test_warnings_from_all_steps_are_collected():
+    audio, beats, grid = make_inputs(n=34, pickup=0)  # ends 2 beats into a bar
+    audio = AudioInfo(**{**audio.__dict__, "warnings": ("duration differs",)})
+    warnings = build_analysis(audio, beats, grid).warnings
+    assert "duration differs" in warnings
+    assert any("into its last bar" in w for w in warnings)
+
+
+# ------------------------------------------------------------ the checks
+
+
+def test_non_increasing_beats_are_rejected(valid):
+    valid["beats"][5]["time"] = valid["beats"][4]["time"]
+    rejects(valid, "strictly increase")
+
+
+def test_gap_between_counts_is_rejected(valid):
+    valid["counts8"][2]["start_beat"] += 1
+    valid["counts8"][2]["n_beats"] -= 1
+    rejects(valid, "gap or overlap")
+
+
+def test_span_time_must_match_its_beat(valid):
+    valid["bars"][2]["start_time"] += 0.01
+    rejects(valid, r"bars\[2\].start_time")
+
+
+def test_beat_must_sit_in_its_count(valid):
+    valid["beats"][10]["count8"] = 0
+    rejects(valid, "not inside counts8")
+
+
+def test_grid_end_after_song_end_is_rejected(valid):
+    valid["song"]["duration_s"] = valid["tempo"]["grid_end_time"] - 1
+    rejects(valid, "after the end of the song")
+
+
+def test_bpm_must_match_median_gap(valid):
+    valid["tempo"]["bpm"] += 1
+    rejects(valid, "60 / median_ibi_s")
+
+
+def test_missing_field_is_rejected(valid):
+    del valid["beats"][0]["count_in_8"]
+    rejects(valid, "count_in_8")
+
+
+def test_count_in_8_out_of_range_is_rejected(valid):
+    valid["beats"][0]["count_in_8"] = 9
+    rejects(valid, "count_in_8")
+
+
+def test_incompatible_major_version_is_rejected(valid):
+    valid["schema_version"] = "2.0"
+    rejects(valid, "not compatible")
+
+
+def test_newer_minor_version_with_extra_fields_still_loads(valid):
+    newer = copy.deepcopy(valid)
+    newer["schema_version"] = "1.3"
+    newer["sections"] = [{"label": "chorus", "start_beat": 0, "end_beat": 8}]
+    newer["beats"][0]["energy"] = 0.7
+    AnalysisFile.model_validate(newer)
+
+
+def test_example_file_for_team_2_is_valid():
+    example = Path(__file__).parents[1] / "examples" / "analysis.example.json"
+    AnalysisFile.model_validate_json(example.read_text())
+
+
+def test_json_schema_file_is_up_to_date():
+    assert json.loads(SCHEMA_FILE.read_text()) == json_schema(), \
+        "run: python -m analysis schema --write"
+
+
+# ------------------------------------------------------------ end to end
+
+
+@pytest.mark.model
+@pytest.mark.skipif(importlib.util.find_spec("beat_this") is None, reason="beat-this not installed")
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
+def test_cli_analyze_writes_a_valid_analysis_json(tmp_path):
+    from analysis.__main__ import main
+
+    song = make_song(bpm=120, bars=8, pickup=1)
+    src = song.write(tmp_path / "Song.wav")
+    out = tmp_path / "out"
+    assert main(["analyze", str(src), "--out", str(out)]) == 0
+
+    analysis = AnalysisFile.model_validate_json((out / "analysis.json").read_text())
+    assert analysis.song.slug == "song"
+    assert analysis.tempo.bpm == pytest.approx(120, abs=0.5)
+    assert analysis.counts8[0].is_pickup and analysis.counts8[0].n_beats == 1
+    downs = np.array([b.time for b in analysis.beats if b.is_downbeat])
+    for d in song.downbeats:
+        assert np.min(np.abs(downs - d)) < 0.015

@@ -11,6 +11,21 @@ source .venv/bin/activate
 pip install -r analysis/requirements.txt
 ```
 
+## Quick start
+
+```bash
+python -m analysis analyze songs/my-song.mp3
+```
+
+Runs steps 1–4 and writes `output/<song-slug>/analysis.json`, the file Team 2
+uses. Listen to `output/<song-slug>/debug_clicks.wav` to check it. The commands
+below run single steps, for debugging.
+
+For Team 2: the format is defined in [schema.py](schema.py) (JSON Schema:
+[analysis.schema.json](analysis.schema.json)), and
+[examples/analysis.example.json](examples/analysis.example.json) is a small
+real output (8 bars at 118 BPM with a 1-beat pickup).
+
 ## Step 1: normalize the audio
 
 Turns any song file into the reference WAV that every later step uses.
@@ -48,17 +63,28 @@ How it works:
    The model checkpoint (`final0`) downloads to `~/.cache/torch/hub/` on first
    use.
 2. Beats in silence before the music starts or after it ends are dropped.
-3. **Onset snapping:** Beat This! works on a 20 ms grid and on our tests was
-   up to ~35 ms late, which is too much for ±1 video frame. Each beat is moved
-   onto the strongest audio onset within 50 ms before / 20 ms after it. Beats
-   with no clear onset are shifted by their neighbours' median correction.
-   `--no-snap` turns this off for comparison.
-4. Clean-up: spurious extra beats removed, missing beats filled in (listed in
+3. **Timing correction:** Beat This! works on a 20 ms grid and on our tests was
+   up to ~35 ms late, which is too much for ±1 video frame. For each beat, the
+   strongest audio onset within 50 ms before / 20 ms after gives a candidate
+   correction. Every beat gets the median correction of its 8 neighbours each
+   side, and is snapped exactly onto its own onset only if that agrees with
+   the neighbours within 5 ms. (Snapping every beat jittered by ±10% on a real
+   song, where syncopated notes sit just before the beat.) `--no-snap` turns
+   this off for comparison.
+4. Clean-up: spurious extra beats removed (including one that splits a beat's
+   gap in two), missing beats filled in (listed in
    `interpolated_beats`), tempo and meter measured, warnings for non-4/4,
    unusual tempo, or unsteady tempo.
 
-Accuracy on synthetic songs (in the tests): every beat within 10 ms of the truth,
-15 ms in a drumless intro; every downbeat found. Not yet measured on real songs.
+Accuracy:
+
+- Synthetic songs (in the tests): every beat within 15 ms of the truth, every
+  downbeat found.
+- `songs/tralala.mp3` (125 BPM, fixed tempo): in the main 3:10, beats sit
+  within a median 2 ms of a perfect 125 BPM grid and all downbeats agree.
+  **Known issue:** in the quiet outro (3:10–3:39) the tracker locks onto the
+  off-beat, about half a beat early. A steady-tempo lock would fix this; not
+  done yet.
 
 ## Step 3: the grid (bars and 8-counts)
 
@@ -102,6 +128,43 @@ exactly on downbeats, and every count starts on a downbeat except the pickup.
 
 In `debug_clicks.wav` an extra-high, longer click now marks the start of each
 8-count.
+
+## Step 4: write and validate `analysis.json`
+
+> **Input:** results of steps 1–3
+>
+> **Output:** `output/<song-slug>/analysis.json`
+
+```bash
+python -m analysis analyze songs/my-song.mp3
+```
+
+```json
+{
+  "schema_version": "1.0",
+  "song":  { "slug", "source", "sha256", "duration_s", "sample_rate" },
+  "tempo": { "bpm", "meter", "median_ibi_s", "grid_start_time", "grid_end_time" },
+  "beats":   [ { "index", "time", "bar", "beat_in_bar", "is_downbeat",
+                 "count8", "count_in_8", "interpolated" } ],
+  "bars":    [ { "index", "start_beat", "end_beat", "n_beats", "start_time", "end_time" } ],
+  "counts8": [ { …same as bars…, "is_pickup" } ],
+  "warnings": [ "…" ],
+  "provenance": { "beat_tracker", "checkpoint", "beats_algorithm_version", "onset_snap" }
+}
+```
+
+- Times in seconds, rounded to milliseconds. `end_beat` is exclusive.
+- The file is validated against [schema.py](schema.py) before it is written:
+  the grid checks from step 3, plus every span's times match its beats, every
+  beat sits inside its bar and 8-count, the grid ends before the song does, and
+  `bpm` = 60 / `median_ibi_s`. If anything fails, nothing is written.
+- Team 2 can load it with full validation:
+  `AnalysisFile.model_validate_json(Path("analysis.json").read_text())`.
+- Versioning: new optional fields (sections, accents, energy, …) bump the minor
+  version and old readers keep working (unknown fields are ignored). Anything
+  else bumps the major version.
+- `python -m analysis schema --write` regenerates
+  [analysis.schema.json](analysis.schema.json); a test fails if it is out of date.
 
 ## Tests
 

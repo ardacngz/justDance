@@ -1,0 +1,322 @@
+{
+  "$defs": {
+    "Bar": {
+      "properties": {
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "start_beat": {
+          "minimum": 0,
+          "title": "Start Beat",
+          "type": "integer"
+        },
+        "end_beat": {
+          "description": "exclusive",
+          "minimum": 0,
+          "title": "End Beat",
+          "type": "integer"
+        },
+        "n_beats": {
+          "minimum": 1,
+          "title": "N Beats",
+          "type": "integer"
+        },
+        "start_time": {
+          "minimum": 0,
+          "title": "Start Time",
+          "type": "number"
+        },
+        "end_time": {
+          "minimum": 0,
+          "title": "End Time",
+          "type": "number"
+        }
+      },
+      "required": [
+        "index",
+        "start_beat",
+        "end_beat",
+        "n_beats",
+        "start_time",
+        "end_time"
+      ],
+      "title": "Bar",
+      "type": "object"
+    },
+    "Beat": {
+      "properties": {
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "time": {
+          "minimum": 0,
+          "title": "Time",
+          "type": "number"
+        },
+        "bar": {
+          "description": "-1 for pickup beats",
+          "minimum": -1,
+          "title": "Bar",
+          "type": "integer"
+        },
+        "beat_in_bar": {
+          "minimum": 1,
+          "title": "Beat In Bar",
+          "type": "integer"
+        },
+        "is_downbeat": {
+          "title": "Is Downbeat",
+          "type": "boolean"
+        },
+        "count8": {
+          "description": "index into counts8",
+          "minimum": 0,
+          "title": "Count8",
+          "type": "integer"
+        },
+        "count_in_8": {
+          "maximum": 8,
+          "minimum": 1,
+          "title": "Count In 8",
+          "type": "integer"
+        },
+        "interpolated": {
+          "description": "filled in by clean-up, not detected",
+          "title": "Interpolated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "index",
+        "time",
+        "bar",
+        "beat_in_bar",
+        "is_downbeat",
+        "count8",
+        "count_in_8",
+        "interpolated"
+      ],
+      "title": "Beat",
+      "type": "object"
+    },
+    "Count8": {
+      "properties": {
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "start_beat": {
+          "minimum": 0,
+          "title": "Start Beat",
+          "type": "integer"
+        },
+        "end_beat": {
+          "description": "exclusive",
+          "minimum": 0,
+          "title": "End Beat",
+          "type": "integer"
+        },
+        "n_beats": {
+          "minimum": 1,
+          "title": "N Beats",
+          "type": "integer"
+        },
+        "start_time": {
+          "minimum": 0,
+          "title": "Start Time",
+          "type": "number"
+        },
+        "end_time": {
+          "minimum": 0,
+          "title": "End Time",
+          "type": "number"
+        },
+        "is_pickup": {
+          "title": "Is Pickup",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "index",
+        "start_beat",
+        "end_beat",
+        "n_beats",
+        "start_time",
+        "end_time",
+        "is_pickup"
+      ],
+      "title": "Count8",
+      "type": "object"
+    },
+    "Provenance": {
+      "properties": {
+        "beat_tracker": {
+          "title": "Beat Tracker",
+          "type": "string"
+        },
+        "checkpoint": {
+          "title": "Checkpoint",
+          "type": "string"
+        },
+        "beats_algorithm_version": {
+          "title": "Beats Algorithm Version",
+          "type": "integer"
+        },
+        "onset_snap": {
+          "title": "Onset Snap",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "beat_tracker",
+        "checkpoint",
+        "beats_algorithm_version",
+        "onset_snap"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Song": {
+      "properties": {
+        "slug": {
+          "title": "Slug",
+          "type": "string"
+        },
+        "source": {
+          "description": "file name of the original song",
+          "title": "Source",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "sha256 of the normalized input.wav",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "duration_s": {
+          "minimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "sample_rate": {
+          "title": "Sample Rate",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "slug",
+        "source",
+        "sha256",
+        "duration_s",
+        "sample_rate"
+      ],
+      "title": "Song",
+      "type": "object"
+    },
+    "Tempo": {
+      "properties": {
+        "bpm": {
+          "description": "60 / median_ibi_s",
+          "exclusiveMinimum": 0,
+          "title": "Bpm",
+          "type": "number"
+        },
+        "meter": {
+          "description": "beats per bar; stage 1 is always 4",
+          "minimum": 1,
+          "title": "Meter",
+          "type": "integer"
+        },
+        "median_ibi_s": {
+          "description": "median gap between beats",
+          "exclusiveMinimum": 0,
+          "title": "Median Ibi S",
+          "type": "number"
+        },
+        "grid_start_time": {
+          "description": "time of the first beat",
+          "minimum": 0,
+          "title": "Grid Start Time",
+          "type": "number"
+        },
+        "grid_end_time": {
+          "description": "end of the last beat",
+          "minimum": 0,
+          "title": "Grid End Time",
+          "type": "number"
+        }
+      },
+      "required": [
+        "bpm",
+        "meter",
+        "median_ibi_s",
+        "grid_start_time",
+        "grid_end_time"
+      ],
+      "title": "Tempo",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "song": {
+      "$ref": "#/$defs/Song"
+    },
+    "tempo": {
+      "$ref": "#/$defs/Tempo"
+    },
+    "beats": {
+      "items": {
+        "$ref": "#/$defs/Beat"
+      },
+      "minItems": 1,
+      "title": "Beats",
+      "type": "array"
+    },
+    "bars": {
+      "items": {
+        "$ref": "#/$defs/Bar"
+      },
+      "minItems": 1,
+      "title": "Bars",
+      "type": "array"
+    },
+    "counts8": {
+      "items": {
+        "$ref": "#/$defs/Count8"
+      },
+      "minItems": 1,
+      "title": "Counts8",
+      "type": "array"
+    },
+    "warnings": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    }
+  },
+  "required": [
+    "song",
+    "tempo",
+    "beats",
+    "bars",
+    "counts8",
+    "provenance"
+  ],
+  "title": "AnalysisFile",
+  "type": "object"
+}
